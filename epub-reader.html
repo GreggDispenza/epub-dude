@@ -392,7 +392,7 @@ kbd{font:11px/1 Consolas,monospace;background:var(--input-bg);border:1px solid v
           <div><span>Back after following a link</span><span><kbd>Alt</kbd> <kbd>←</kbd></span></div>
           <div><span>Highlight text</span><span>select text</span></div>
         </div>
-        <footer class="home-foot">EPUB Dude 1.5.1 · Developed by Ambrose Tong · © 2026</footer>
+        <footer class="home-foot">EPUB Dude 1.5.2 · Developed by Ambrose Tong · © 2026</footer>
       </div>
     </div>
   </div>
@@ -1115,6 +1115,32 @@ async function pageOfPos(pos) {
   const [pg] = await pagesOfOffsets(pos.ci, [clamp(pos.off, 0, len - 1)]);
   return book.starts[pos.ci] + pg;
 }
+// The exact spot, measured synchronously on the page that is on screen (still in the old layout). Used right
+// before a change that re-lays the book out, so it doesn't depend on a save having happened first.
+function offsetOnScreen(p) {
+  const pg = mounted.get(p);
+  if (!pg || book.fixed) return null;
+  const { ci, pi } = locate(p);
+  if (pi <= 0) return 0;
+  const idx = textIndex(pg.cols), base = pg.cols.getBoundingClientRect().left, stride = pageStride() * z;
+  const pageAt = o => {
+    for (let k = 0; k < 64 && o + k < idx.length; k++) {
+      const rc = idx.range(o + k, o + k + 1)?.getClientRects()[0];
+      if (rc) return Math.floor((rc.left + 1 - base) / stride);
+    }
+    return null;
+  };
+  let lo = 0, hi = idx.length - 1, ans = null;
+  while (lo <= hi) { const mid = (lo + hi) >> 1, x = pageAt(mid); if (x == null || x >= pi) { ans = mid; hi = mid - 1; } else lo = mid + 1; }
+  return ans ?? 0;
+}
+function captureRelayoutPos() {
+  if (!book?.total || relayoutPos) return;
+  if (exactNow && exactNow.book === book && exactNow.gen === layoutGen && exactNow.page === curPage) { relayoutPos = exactNow.pos; return; }
+  const pos = posOf(curPage);
+  try { const off = offsetOnScreen(curPage); if (off != null) pos.off = off; } catch { }
+  relayoutPos = pos;
+}
 async function locateBookmarks() { for (const b of bs().bookmarks) b.page = await pageOfPos(b.pos); }
 const bmPage = b => b.page ?? pageFromPos(b.pos);
 
@@ -1191,6 +1217,9 @@ function layoutView(keepAnchor = true) {
   if (!settings.continuous) singleRow = rowOf(curPage);
   for (const pg of mounted.values()) positionPage(pg);
   if (anchor && settings.continuous) viewer.scrollTop = rowTop(rowOf(anchor.page)) + anchor.frac * G.ph;
+  // a fresh layout (book opened, re-laid out, view changed) starts at the current page; otherwise the old scroll
+  // position, which belongs to the previous layout, would decide the page in scrolling views
+  else if (!anchor && settings.continuous) viewer.scrollTop = rowTop(rowOf(curPage)) - 8;
   if (oldZ !== z) viewer.scrollLeft = (G.sw - viewer.clientWidth) / 2;
   renderVisible();
   updateZoomUI();
@@ -1260,18 +1289,18 @@ function prevPage(toBottom) { const r = rowOf(curPage) - 1; if (r >= 0) goTo(pag
 function goBack() { if (!navHistory.length) return; const p = navHistory.pop(); $('#btnBack').disabled = !navHistory.length; goTo(p); }
 
 // the current page, saved at once (closing right after a page turn keeps it); savePosSoon refines it
-function flushPos() {
-  if (!book?.total) return;
+function flushPos(closing) {
+  if (!book?.total || (opening && !closing)) return;   // while a book opens its position isn't known yet
   const st = bs();
   if (st.page === curPage + 1 && st.pos?.ci != null) return;
   st.pos = posOf(curPage); st.page = curPage + 1; st.total = book.total;
   st.progress = book.total > 1 ? curPage / (book.total - 1) : 1; st.lastRead = Date.now(); saveBS();
 }
-addEventListener('pagehide', flushPos);
+addEventListener('pagehide', () => flushPos());
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushPos(); });
 let exactNow = null;   // exact position of the current page, measured with the layout it was read in
-const savePosSoon = debounce(async () => {
-  if (!book) return;
+const savePosSoon = debounce(async forBook => {
+  if (!book || book !== forBook || opening) return;   // a save meant for a book that has since been closed
   flushPos();   // save the page straight away, then refine it to the exact spot
   const bk = book, p = curPage, gen = layoutGen, sg = styleGen, pos = await exactPos(p);
   if (book !== bk || curPage !== p || gen !== layoutGen || sg !== styleGen) return;   // things changed meanwhile; a newer save follows
@@ -1288,7 +1317,7 @@ function onPageChanged() {
   updateThumbActive(); updateTocCurrent(); updateBookmarkBtn();
   const sec = currentSection(curPage);
   $('#docTitle').innerHTML = esc(book.meta.title) + (sec ? `<small>${esc(sec)}</small>` : '');
-  savePosSoon();
+  if (!opening) savePosSoon(book);
 }
 function currentSection(p) {
   let best = null;
@@ -1733,6 +1762,7 @@ document.addEventListener('pointerdown', e => { const pop = $('#popText'); if (!
 const repaginateSoon = debounce(() => repaginate(), 200);
 // apply style values: to this book only (if it has its own style) or globally
 function setStyle(obj, relayout = true) {
+  if (book && relayout) captureRelayoutPos();   // before the new look is applied
   Object.assign(settings, obj);
   if (book && bs().style) { Object.assign(bs().style, obj); saveBS(); }
   else Object.assign(globalStyle, obj);
@@ -1768,7 +1798,7 @@ $('#setPerBook').addEventListener('change', e => {
   if (!book) { e.target.checked = false; return; }
   const st = bs();
   if (e.target.checked) { st.style = pickStyle(settings); saveBS(); toast('This book now keeps its own settings'); }
-  else { delete st.style; saveBS(); Object.assign(settings, globalStyle); saveSettings(); syncTextUI(); applyStyles(); repaginate(); toast('This book now uses your normal settings'); }
+  else { captureRelayoutPos(); delete st.style; saveBS(); Object.assign(settings, globalStyle); saveSettings(); syncTextUI(); applyStyles(); repaginate(); toast('This book now uses your normal settings'); }
 });
 function changeSetting(key, val, kind = 'layout') {
   if (STYLE_KEYS.includes(key)) { setStyle({ [key]: val }, kind !== 'theme'); return; }
@@ -1776,6 +1806,7 @@ function changeSetting(key, val, kind = 'layout') {
   if (!book) return;
   if (kind === 'theme') { applyStyles(); return; }
   if (kind === 'view') { unmountAll(); layoutView(true); goTo(curPage); return; }
+  captureRelayoutPos();
   repaginateSoon();
 }
 $('#popText').addEventListener('click', e => {
@@ -2408,7 +2439,7 @@ function runCommand(name) {
 /* ---------------- opening books ---------------- */
 function closeBook() {
   if (!book) return;
-  flushPos();
+  flushPos(true);
   unmountAll(); thumbIO?.disconnect(); thumbMounted.clear();
   measureBox.replaceChildren(); measured = { ci: -1, cols: null, gen: -1, book: null };
   for (const p of book.urls.values()) p.then(u => u && URL.revokeObjectURL(u));
