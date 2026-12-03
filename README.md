@@ -46,7 +46,7 @@ desktop reader: thumbnails, search, bookmarks, highlights with notes, a library 
 
 <p>
   <img src="windows-app/store/screenshots/01-home.png" width="49%" alt="Home screen with continue reading, shelves and library">
-  <img src="docs/images/dark-menu.png" width="49%" alt="Dark theme with the native View menu open">
+  <img src="docs/images/dark-theme.png" width="49%" alt="Dark app theme with the contents panel">
 </p>
 <p>
   <img src="windows-app/store/screenshots/04-highlights.png" width="49%" alt="Highlights with notes">

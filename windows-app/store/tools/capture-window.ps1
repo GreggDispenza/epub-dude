@@ -1,6 +1,6 @@
 # Saves a PNG of the EPUB Dude main window (exact frame, no drop shadow).  Usage: capture-window.ps1 -Out file.png
-# -NoActivate leaves the focus alone (e.g. to capture an open menu).
-param([Parameter(Mandatory)][string]$Out, [switch]$NoActivate)
+# -NoActivate leaves the focus alone (e.g. to capture an open menu). -ProcessId picks one EPUB Dude (default: the first).
+param([Parameter(Mandatory)][string]$Out, [switch]$NoActivate, [int]$ProcessId = 0)
 Add-Type -AssemblyName System.Drawing
 Add-Type @'
 using System; using System.Collections.Generic; using System.Runtime.InteropServices;
@@ -25,7 +25,7 @@ public class Win {
 }
 '@
 [Win]::SetProcessDPIAware() | Out-Null
-$p = Get-Process EpubDude | Select-Object -First 1
+$p = if ($ProcessId) { Get-Process -Id $ProcessId } else { Get-Process EpubDude | Select-Object -First 1 }
 $h = [Win]::MainWindowOf([uint32]$p.Id)
 if (-not $NoActivate) { [Win]::SetForegroundWindow($h) | Out-Null; Start-Sleep -Milliseconds 700 }
 $r = New-Object Win+RECT

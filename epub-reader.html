@@ -1136,10 +1136,11 @@ function offsetOnScreen(p) {
 }
 function captureRelayoutPos() {
   if (!book?.total || relayoutPos) return;
-  if (exactNow && exactNow.book === book && exactNow.gen === layoutGen && exactNow.page === curPage) { relayoutPos = exactNow.pos; return; }
+  if (exactNow && exactNow.book === book && exactNow.gen === layoutGen && exactNow.page === curPage) { relayoutPos = { ...exactNow.pos, page: curPage }; return; }
   const pos = posOf(curPage);
   try { const off = offsetOnScreen(curPage); if (off != null) pos.off = off; } catch { }
   relayoutPos = pos;
+  relayoutPos.page = curPage;   // the page it was taken on: moving elsewhere before the layout runs replaces it
 }
 async function locateBookmarks() { for (const b of bs().bookmarks) b.page = await pageOfPos(b.pos); }
 const bmPage = b => b.page ?? pageFromPos(b.pos);
@@ -1827,16 +1828,26 @@ $('#setReset').addEventListener('click', () => {
   settings.folio = DEFAULTS.folio; settings.coverAlone = DEFAULTS.coverAlone;
   setStyle(pickStyle(DEFAULTS));
 });
+let relayoutRunning = false;   // a layout started and has not finished (a newer one may supersede it)
 let relayoutPos = null;   // the reading spot to return to; kept while quick successive changes restart the layout
 async function repaginate() {
   if (!book) return;
+  // the reader went to another page (contents, search, a link) after the change but before this layout: go there
+  // (keep what is on screen now: measured right here, before the new layout replaces it)
+  if (relayoutPos && relayoutPos.page != null && relayoutPos.page !== curPage && !relayoutRunning) {
+    relayoutPos = posOf(curPage);
+    try { const off = offsetOnScreen(curPage); if (off != null) relayoutPos.off = off; } catch { }
+  }
+  relayoutRunning = true;
   relayoutPos ??= exactNow && exactNow.book === book && exactNow.gen === layoutGen && exactNow.page === curPage ? exactNow.pos : posOf(curPage);
   const pos = relayoutPos;
   const keepBms = bs().bookmarks;
-  const ok = await paginate();
+  let ok;
+  try { ok = await paginate(); }
+  catch (err) { console.error(err); relayoutPos = null; relayoutRunning = false; busy(null); toast('Could not lay out the pages: ' + err.message, true); return; }
   busy(null);
   if (!ok) return;   // superseded by a newer layout, which returns to the same spot
-  relayoutPos = null;
+  relayoutPos = null; relayoutRunning = false;
   bs().bookmarks = keepBms;
   unmountAll(); G = null;
   curPage = await pageOfPos(pos);
@@ -2446,7 +2457,7 @@ function closeBook() {
   search.token++; search.results = []; search.byCh = new Map(); search.q = ''; search.key = '';
   $('#searchResults').replaceChildren(); $('#searchStatus').textContent = ''; $('#searchInput').value = '';
   navHistory.length = 0; $('#btnBack').disabled = true;
-  book = null; G = null; curPage = 0; relayoutPos = null; exactNow = null;
+  book = null; G = null; curPage = 0; relayoutPos = null; relayoutRunning = false; exactNow = null;
   Object.assign(settings, globalStyle); applyStyles();
   document.body.classList.remove('has-book');
 }

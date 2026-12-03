@@ -12,7 +12,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   let id = 0; const pending = {};
   ws.onmessage = e => { const m = JSON.parse(e.data); if (pending[m.id]) { pending[m.id](m); delete pending[m.id]; } };
   const js = expr => new Promise(r => { const i = ++id; pending[i] = m => r(m.result?.result?.value); ws.send(JSON.stringify({ id: i, method: 'Runtime.evaluate', params: { expression: `(async()=>{${expr}})()`, awaitPromise: true } })); });
-  const shot = name => console.log(execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'capture-window.ps1'), '-Out', path.join(out, name)]).toString().trim());
+  const shot = name => console.log(execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'capture-window.ps1'), '-Out', path.join(out, name), ...(process.env.EPUBDUDE_PID ? ['-ProcessId', process.env.EPUBDUDE_PID] : [])]).toString().trim());
 
   // wait for the book passed on the command line
   for (let i = 0; i < 40 && !(await js('return !!epubReader.book')); i++) await sleep(250);
