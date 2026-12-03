@@ -121,4 +121,6 @@ computer. See the [privacy policy](docs/privacy-policy.html).
 
 **Ambrose Tong**: design and development.
 
-© 2026 Ambrose Tong. All rights reserved.
+## Licence
+
+Released under the [MIT License](LICENSE). © 2026 Ambrose Tong.
