@@ -1058,7 +1058,9 @@ const rowTop = r => settings.continuous ? PAD + r * (G.ph + GY) : PAD;
 function pageRect(p) {
   const r = rowOf(p), ps = pagesOfRow(r);
   let slot = 0;
-  if (G.per === 2) slot = ps.length === 2 ? ps.indexOf(p) : 0.5;
+  // two-page views: a page always keeps its side of the spread, so a lone cover (or last page) sits on the
+  // right (or left) like in a printed book instead of in the middle, where it looked like single-page view
+  if (G.per === 2) slot = settings.coverAlone ? (p % 2 ? 0 : 1) : p % 2;
   return { left: G.x0 + slot * (G.pw + GX), top: rowTop(r), w: G.pw, h: G.ph };
 }
 function captureAnchor() {
