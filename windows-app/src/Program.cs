@@ -21,13 +21,23 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: System.Reflection.AssemblyCompany("Ambrose Tong")]
 [assembly: System.Reflection.AssemblyCopyright("© 2026 Ambrose Tong")]
 [assembly: System.Reflection.AssemblyDescription("EPUB Dude — developed by Ambrose Tong")]
-[assembly: System.Reflection.AssemblyVersion("1.5.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.5.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.5.1.0")]
 
 static class Program
 {
-    public const string Version = "1.5.0";
-    public static string PipeName { get { return "EpubDude.Pipe." + Environment.UserName; } }
+    public const string Version = "1.5.1";
+    // One window per data folder: a copy started with its own EPUBDUDE_DATA (testing, screenshots) runs on its
+    // own and never hands its book to the user's open window.
+    static string InstanceSuffix
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("EPUBDUDE_DATA"))) return "";
+            return "." + ((uint)MainForm.DataDir.ToLowerInvariant().GetHashCode()).ToString("x8");
+        }
+    }
+    public static string PipeName { get { return "EpubDude.Pipe." + Environment.UserName + InstanceSuffix; } }
 
     [STAThread]
     static void Main(string[] args)
@@ -37,7 +47,7 @@ static class Program
             if (!a.StartsWith("--") && File.Exists(a)) { file = Path.GetFullPath(a); break; }
 
         bool created;
-        using (Mutex mutex = new Mutex(true, "Local\\EpubDude.SingleInstance", out created))
+        using (Mutex mutex = new Mutex(true, "Local\\EpubDude.SingleInstance" + InstanceSuffix, out created))
         {
             if (!created && SendToRunningInstance(file)) return;
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
@@ -597,8 +607,10 @@ class MainForm : Form
         {
             try
             {
-                MemoryStream ms = new MemoryStream(File.ReadAllBytes(path));
-                e.Response = env.CreateWebResourceResponse(ms, 200, "OK", "Content-Type: application/epub+zip\r\n" + cors);
+                // streamed from disk (no full copy in memory); sharing flags let the user move or delete the file meanwhile
+                FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16);
+                e.Response = env.CreateWebResourceResponse(fs, 200, "OK",
+                    "Content-Type: application/epub+zip\r\nContent-Length: " + fs.Length + "\r\n" + cors);
                 return;
             }
             catch { }

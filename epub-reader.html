@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Books may contain anything. Whatever slips past the sanitiser, nothing can be loaded from the internet:
+     only this page, the book file and the blob: / data: copies made from it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' blob: data:; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://files.epubreader.app; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <title>EPUB Dude</title>
 <style>
 :root{
@@ -31,7 +34,15 @@ button,input,select{font:inherit;color:inherit}
 .tb .aa{font:600 15px/1 Georgia,serif;letter-spacing:-.5px}
 .tb-group{display:flex;align-items:center;gap:2px}
 .tb-sep{width:1px;height:22px;background:var(--ui-border);margin:0 6px}
-.tb-title{flex:1;min-width:60px;padding:0 10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the toolbar must never be wider than the window: a long chapter name shrinks with "…" instead of
+   widening the whole layout, and narrow windows drop the less essential controls (all are in the menus) */
+#app{grid-template-columns:minmax(0,1fr)}
+#toolbar{min-width:0;overflow:hidden}
+@media (max-width:1150px){.tb-title small{display:none}}
+@media (max-width:1000px){#btnOpen .tb-label{display:none}}
+@media (max-width:920px){#viewModes,#viewModes+.tb-sep{display:none}}
+@media (max-width:780px){#btnZoomOut,#btnZoomIn,#btnRead,#btnFull{display:none}}
+.tb-title{flex:1 1 0;min-width:0;padding:0 10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tb-title small{font-weight:400;color:var(--ui-muted);margin-left:8px}
 .page-input{width:52px;height:28px;text-align:center;border:1px solid var(--ui-border);border-radius:5px;background:var(--input-bg);margin-left:4px}
 .page-total{color:var(--ui-muted);margin:0 6px 0 6px;white-space:nowrap}
@@ -378,7 +389,7 @@ kbd{font:11px/1 Consolas,monospace;background:var(--input-bg);border:1px solid v
           <div><span>Back after following a link</span><span><kbd>Alt</kbd> <kbd>←</kbd></span></div>
           <div><span>Highlight text</span><span>select text</span></div>
         </div>
-        <footer class="home-foot">EPUB Dude 1.5.0 · Developed by Ambrose Tong · © 2026</footer>
+        <footer class="home-foot">EPUB Dude 1.5.1 · Developed by Ambrose Tong · © 2026</footer>
       </div>
     </div>
   </div>
@@ -429,7 +440,13 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+// Lets the page paint progress between steps of long jobs. When the window is minimized or covered the
+// browser slows animation frames to a crawl (or stops them), so a hidden page yields through a message
+// channel instead, which is never throttled; otherwise opening a book in the background took minutes.
+const nextFrame = () => new Promise(r => {
+  if (document.hidden) { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); }
+  else requestAnimationFrame(() => r());
+});
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 function loadJSON(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
@@ -554,7 +571,19 @@ class Zip {
     }
     throw new Error('Unsupported compression in ' + p);
   }
-  async text(p) { return new TextDecoder().decode(await this.bytes(p)); }
+  // Most books are UTF-8, but older ones can be UTF-16 or declare another encoding (e.g. ISO-8859-1).
+  async text(p) {
+    const u = await this.bytes(p);
+    let enc = 'utf-8';
+    if (u[0] === 0xFF && u[1] === 0xFE) enc = 'utf-16le';
+    else if (u[0] === 0xFE && u[1] === 0xFF) enc = 'utf-16be';
+    else if (!(u[0] === 0xEF && u[1] === 0xBB && u[2] === 0xBF)) {
+      const head = String.fromCharCode(...u.subarray(0, 1024));
+      const m = /<\?xml[^>]*encoding\s*=\s*["']([\w.:-]+)["']/i.exec(head) || /<meta[^>]+charset\s*=\s*["']?([\w.:-]+)/i.exec(head);
+      if (m) enc = m[1].toLowerCase();
+    }
+    try { return new TextDecoder(enc).decode(u); } catch { return new TextDecoder().decode(u); }
+  }
 }
 
 /* ---------------- paths & parsing helpers ---------------- */
@@ -601,6 +630,22 @@ async function parseBook(buf, fileName) {
   if (!opfPath) throw new Error('The EPUB has no package (OPF) file.');
   const opf = parseXml(await zip.text(opfPath));
   b.opfPath = opfPath;
+  // DRM: encrypted content can't be read (only the book seller's app holds the key). Font "obfuscation"
+  // is not DRM: it only scrambles embedded fonts, and is undone below so the book's own typography shows.
+  b.obfuscated = new Map();
+  if (zip.has('META-INF/rights.xml') || zip.has('META-INF/sinf.xml')) throw new Error(DRM_MSG);
+  if (zip.has('META-INF/encryption.xml')) {
+    const enc = parseXml(await zip.text('META-INF/encryption.xml'));
+    for (const ed of tags(enc, 'EncryptedData')) {
+      const alg = tags(ed, 'EncryptionMethod')[0]?.getAttribute('Algorithm') || '';
+      const uri = tags(ed, 'CipherReference')[0]?.getAttribute('URI');
+      if (!uri) continue;
+      const path = resolveHref('', uri).path;
+      if (alg === 'http://www.idpf.org/2008/embedding') b.obfuscated.set(path, 'idpf');
+      else if (alg === 'http://ns.adobe.com/pdf/enc#RC') b.obfuscated.set(path, 'adobe');
+      else if (/\.(x?html?|xml|ncx|opf|css|jpe?g|png|gif|svg)$/i.test(path)) throw new Error(DRM_MSG);
+    }
+  }
   const one = n => clean(tags(opf, n)[0]?.textContent);
   const pkg = tags(opf, 'package')[0];
   const uidId = pkg?.getAttribute('unique-identifier');
@@ -614,6 +659,7 @@ async function parseBook(buf, fileName) {
     rights: one('rights'), version: pkg?.getAttribute('version') || '',
   };
   b.key = (b.meta.identifier || '') + '|' + b.meta.title;
+  b.uid = idEl?.textContent || '';
   // manifest
   b.manifest = new Map(); b.byPath = new Map();
   for (const it of kids(tags(opf, 'manifest')[0] || opf, 'item')) {
@@ -680,11 +726,31 @@ function parseNcx(doc, base) {
 }
 
 /* ---------------- resources ---------------- */
+const DRM_MSG = 'This book is copy-protected (DRM). Only the app of the shop it was bought from can open it, for example Kindle, Kobo, Apple Books or Adobe Digital Editions. EPUB Dude opens DRM-free books.';
+// Undo the font obfuscation of the EPUB standard (IDPF) and of Adobe: the first bytes of the font are
+// XOR-ed with a key made from the book's identifier.
+async function deobfuscate(b, bytes, kind) {
+  let key, n;
+  if (kind === 'idpf') {
+    key = new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(b.uid.replace(/[ \t\r\n]/g, ''))));
+    n = 1040;
+  } else {
+    const hex = b.uid.replace(/^urn:uuid:/i, '').replace(/[^0-9a-f]/gi, '');
+    if (hex.length < 32) return bytes;
+    key = new Uint8Array(hex.slice(0, 32).match(/../g).map(h => parseInt(h, 16)));
+    n = 1024;
+  }
+  const out = bytes.slice();
+  for (let i = 0; i < Math.min(n, out.length); i++) out[i] ^= key[i % key.length];
+  return out;
+}
 function blobUrl(b, path) {
   if (b.urls.has(path)) return b.urls.get(path);
   const p = (async () => {
     try {
-      const bytes = await b.zip.bytes(path);
+      let bytes = await b.zip.bytes(path);
+      const ob = b.obfuscated?.get(path);
+      if (ob) bytes = await deobfuscate(b, bytes, ob);
       const type = b.byPath.get(path)?.type || MIME[(path.split('.').pop() || '').toLowerCase()] || 'application/octet-stream';
       return URL.createObjectURL(new Blob([bytes], { type }));
     } catch { return ''; }
@@ -842,6 +908,7 @@ ${hl}`;
 .cols table,.cols pre,.cols figure,.cols blockquote{max-width:100%}
 .cols pre{white-space:pre-wrap}
 .cols h1,.cols h2,.cols h3,.cols h4,.cols h5,.cols h6{break-after:avoid;break-inside:avoid}
+.cols tr,.cols figure,.cols li>img{break-inside:avoid}
 .cols p{orphans:2;widows:2}
 .cols a{color:${t.link}}
 ${t.force ? `.cols *{color:inherit!important;background-color:transparent!important;border-color:currentColor!important}.cols a,.cols a *{color:${t.link}!important}` : ''}
@@ -849,7 +916,9 @@ ${fam ? `.cols *:not(pre):not(code):not(kbd):not(samp):not(tt){font-family:inher
 .folio{position:absolute;left:0;right:0;bottom:${Math.max(10, Math.round(L.MB * 0.38))}px;text-align:center;font:12px/1 "Segoe UI",system-ui,sans-serif;color:${t.muted};user-select:none;pointer-events:none}
 ${hl}`;
 }
+let styleGen = 0;   // bumps whenever the page look changes (a measurement taken across a change is discarded)
 function applyStyles() {
+  styleGen++;
   globalSheet.replaceSync(globalCss());
   document.documentElement.style.fontSize = (book?.fixed ? 16 : settings.fontSize) + 'px'; // so publisher "rem" sizes follow the text size
   document.body.style.setProperty('--page-bg', book?.fixed ? '#fff' : theme().bg);
@@ -983,6 +1052,7 @@ async function paginate() {
     if (token !== paginateToken) return false;
   }
   await locateHighlights();
+  await locateBookmarks();
   if (token !== paginateToken) return false;
   return true;
 }
@@ -1005,6 +1075,42 @@ function pageFromPos(pos) {
   const pages = book.chapters[pos.ci].pages;
   return book.starts[pos.ci] + clamp(Math.round((pos.frac || 0) * pages), 0, pages - 1);
 }
+// Exact positions. "frac" (how far through the chapter) drifts by several pages when the text size or page
+// size changes, because pictures and tables spread text unevenly. So a position also records "off": the
+// first character on the page. After any re-layout the page holding that character is found again.
+function firstOffsetOfPage(ci, pi) {
+  if (book.fixed || pi <= 0) return Promise.resolve(0);
+  return measureOp(ci, cols => {
+    const idx = textIndex(cols);
+    const pageAt = o => {
+      for (let k = 0; k < 64 && o + k < idx.length; k++) {   // skip characters without a box (e.g. collapsed spaces)
+        const rc = idx.range(o + k, o + k + 1)?.getClientRects()[0];
+        if (rc) return pageOfX(cols, ci, rc.left + 1);
+      }
+      return null;
+    };
+    let lo = 0, hi = idx.length - 1, ans = null;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1, pg = pageAt(mid);
+      if (pg == null || pg >= pi) { ans = mid; hi = mid - 1; } else lo = mid + 1;
+    }
+    return ans ?? 0;
+  });
+}
+async function exactPos(p) {
+  const { ci, pi } = locate(p), pos = posOf(p);
+  try { pos.off = await firstOffsetOfPage(ci, pi); } catch { }
+  return pos;
+}
+async function pageOfPos(pos) {
+  if (pos?.off == null || pos.ci == null || pos.ci >= book.chapters.length) return pageFromPos(pos);
+  const len = chapterText(pos.ci).length;
+  if (!len) return pageFromPos(pos);
+  const [pg] = await pagesOfOffsets(pos.ci, [clamp(pos.off, 0, len - 1)]);
+  return book.starts[pos.ci] + pg;
+}
+async function locateBookmarks() { for (const b of bs().bookmarks) b.page = await pageOfPos(b.pos); }
+const bmPage = b => b.page ?? pageFromPos(b.pos);
 
 /* ---------------- per-book persistent state ---------------- */
 function bs() {
@@ -1017,7 +1123,7 @@ function bs() {
 function saveBS() {
   if (!book) return;
   const s = book.state;
-  saveJSON('epr:book:' + book.key, { ...s, highlights: s.highlights.map(({ page, ...h }) => h) });
+  saveJSON('epr:book:' + book.key, { ...s, highlights: s.highlights.map(({ page, ...h }) => h), bookmarks: s.bookmarks.map(({ page, ...b }) => b) });
 }
 // read / update the saved data of any book (open or not), by its key
 function bookData(key) { return book?.key === key ? bs() : loadJSON('epr:book:' + key, {}); }
@@ -1147,9 +1253,13 @@ function nextPage() { const r = rowOf(curPage) + 1; if (r < rowCount()) goTo(pag
 function prevPage(toBottom) { const r = rowOf(curPage) - 1; if (r >= 0) goTo(pagesOfRow(r)[0], { toBottom }); }
 function goBack() { if (!navHistory.length) return; const p = navHistory.pop(); $('#btnBack').disabled = !navHistory.length; goTo(p); }
 
-const savePosSoon = debounce(() => {
+let exactNow = null;   // exact position of the current page, measured with the layout it was read in
+const savePosSoon = debounce(async () => {
   if (!book) return;
-  const st = bs(); st.pos = posOf(curPage); st.progress = book.total > 1 ? curPage / (book.total - 1) : 1;
+  const bk = book, p = curPage, gen = layoutGen, sg = styleGen, pos = await exactPos(p);
+  if (book !== bk || curPage !== p || gen !== layoutGen || sg !== styleGen) return;   // things changed meanwhile; a newer save follows
+  exactNow = { book: bk, gen, page: p, pos };
+  const st = bs(); st.pos = pos; st.progress = book.total > 1 ? curPage / (book.total - 1) : 1;
   st.page = curPage + 1; st.total = book.total; st.lastRead = Date.now(); saveBS();
 }, 400);
 function onPageChanged() {
@@ -1497,7 +1607,7 @@ $('#tocExpand').addEventListener('click', () => tocExpandAll(true));
 $('#tocCollapse').addEventListener('click', () => tocExpandAll(false));
 
 /* bookmarks */
-function bookmarkAt(p) { return bs().bookmarks.find(b => pageFromPos(b.pos) === p); }
+function bookmarkAt(p) { return bs().bookmarks.find(b => bmPage(b) === p); }
 function updateBookmarkBtn() {
   const on = !!bookmarkAt(curPage);
   const svg = $('#btnBookmark svg'); svg.setAttribute('fill', on ? 'currentColor' : 'none');
@@ -1507,12 +1617,16 @@ function toggleBookmark() {
   if (!book) return;
   const st = bs(); const ex = bookmarkAt(curPage);
   if (ex) { st.bookmarks = st.bookmarks.filter(b => b !== ex); toast('Bookmark removed'); }
-  else { st.bookmarks.push({ id: Date.now().toString(36), pos: posOf(curPage), label: currentSection(curPage) || 'Page ' + (curPage + 1), created: Date.now() }); toast('Bookmarked page ' + (curPage + 1)); }
+  else {
+    const p = curPage, bm = { id: Date.now().toString(36), pos: posOf(p), page: p, label: currentSection(p) || 'Page ' + (p + 1), created: Date.now() };
+    st.bookmarks.push(bm); toast('Bookmarked page ' + (p + 1));
+    exactPos(p).then(pos => { bm.pos = pos; saveBS(); });
+  }
   saveBS(); renderBookmarks(); updateBookmarkBtn();
 }
 function renderBookmarks() {
   const box = $('#bmList'); box.replaceChildren();
-  const list = bs().bookmarks.map(b => ({ b, p: pageFromPos(b.pos) })).sort((a, c) => a.p - c.p);
+  const list = bs().bookmarks.map(b => ({ b, p: bmPage(b) })).sort((a, c) => a.p - c.p);
   if (!list.length) { box.innerHTML = '<div class="empty">No bookmarks yet.<br>Press Ctrl+B to bookmark the current page.</div>'; return; }
   for (const { b, p } of list) {
     const d = document.createElement('div'); d.className = 'item';
@@ -1665,16 +1779,19 @@ $('#setReset').addEventListener('click', () => {
   settings.folio = DEFAULTS.folio; settings.coverAlone = DEFAULTS.coverAlone;
   setStyle(pickStyle(DEFAULTS));
 });
+let relayoutPos = null;   // the reading spot to return to; kept while quick successive changes restart the layout
 async function repaginate() {
   if (!book) return;
-  const pos = posOf(curPage);
+  relayoutPos ??= exactNow && exactNow.book === book && exactNow.gen === layoutGen && exactNow.page === curPage ? exactNow.pos : posOf(curPage);
+  const pos = relayoutPos;
   const keepBms = bs().bookmarks;
   const ok = await paginate();
   busy(null);
-  if (!ok) return;
+  if (!ok) return;   // superseded by a newer layout, which returns to the same spot
+  relayoutPos = null;
   bs().bookmarks = keepBms;
   unmountAll(); G = null;
-  curPage = pageFromPos(pos);
+  curPage = await pageOfPos(pos);
   layoutView(false); goTo(curPage);
   buildThumbs(); renderToc(); renderBookmarks(); renderHighlights(); updateTocCurrent(); renderInfo();
   if (search.q) runSearch(search.q);
@@ -1836,7 +1953,9 @@ async function coverThumb(b) {
 }
 async function addRecent(blob, name, path) {
   try {
-    const rec = { key: book.key, title: book.meta.title, author: book.meta.creator, name, path: path || null, size: blob.size, cover: await coverThumb(book), blob: blob.size < 200 * 1048576 ? blob : null, opened: Date.now() };
+    const rec = { key: book.key, title: book.meta.title, author: book.meta.creator, name, path: path || null, size: blob.size, cover: await coverThumb(book),
+      // the Windows app reopens books from their file, so it keeps no copy; the browser version has no path to go back to
+      blob: !(IN_APP && path) && blob.size < 200 * 1048576 ? blob : null, opened: Date.now() };
     await idb.put(rec);
     const all = (await idb.all()).sort((a, b2) => b2.opened - a.opened);
     for (const r of all.slice(16)) await idb.del(r.key);
@@ -2151,7 +2270,7 @@ function exportNotes() {
   if (!book) return;
   const st = bs(), m = book.meta;
   const hls = [...st.highlights].sort((x, y) => (x.page ?? 0) - (y.page ?? 0) || x.start - y.start);
-  const bms = st.bookmarks.map(b => ({ b, p: pageFromPos(b.pos) })).sort((x, y) => x.p - y.p);
+  const bms = st.bookmarks.map(b => ({ b, p: bmPage(b) })).sort((x, y) => x.p - y.p);
   if (!hls.length && !bms.length) { toast('This book has no highlights, notes or bookmarks yet.'); return; }
   const title = m.title || book.fileName || 'Book', author = m.creator || '';
   const date = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
@@ -2278,12 +2397,13 @@ function closeBook() {
   search.token++; search.results = []; search.byCh = new Map(); search.q = ''; search.key = '';
   $('#searchResults').replaceChildren(); $('#searchStatus').textContent = ''; $('#searchInput').value = '';
   navHistory.length = 0; $('#btnBack').disabled = true;
-  book = null; G = null; curPage = 0;
+  book = null; G = null; curPage = 0; relayoutPos = null; exactNow = null;
   Object.assign(settings, globalStyle); applyStyles();
   document.body.classList.remove('has-book');
 }
 let opening = false;
 async function openBlob(blob, name, path) {
+  name = name || blob.name || 'Book.epub';
   if (opening) return;
   opening = true;
   busy('Opening “' + name + '”…', 0);
@@ -2326,7 +2446,7 @@ async function openBlob(blob, name, path) {
     await paginate();
     busy(null);
     const st = bs();
-    curPage = pageFromPos(st.pos);
+    curPage = await pageOfPos(st.pos);
     unmountAll(); G = null;
     layoutView(false);
     goTo(curPage);
@@ -2345,6 +2465,8 @@ async function openBlob(blob, name, path) {
 
 /* init */
 syncTextUI(); applySidebar(); computeLayout(); applyStyles(); showHome(true);
+// Windows app: older versions kept a full copy of each recent book; it reopens them from their file instead.
+if (IN_APP) idb.all().then(all => { for (const r of all) if (r.blob && r.path) { r.blob = null; idb.put(r); } }).catch(() => { });
 // Windows app: messages from the host window (open a file, library contents).
 if (IN_APP) {
   chrome.webview.addEventListener('message', async e => {

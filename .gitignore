@@ -13,3 +13,8 @@ node_modules/
 .claude/
 *.log
 Thumbs.db
+
+# personal files that should never be published
+*.mp4
+*.mov
+*.mkv
