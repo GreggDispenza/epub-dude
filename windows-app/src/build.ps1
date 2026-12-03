@@ -7,7 +7,6 @@ $lib = Join-Path $src 'lib'
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 
 New-Item -ItemType Directory -Force $out, (Join-Path $out 'app') | Out-Null
-if (-not (Test-Path (Join-Path $src 'app.ico'))) { python -I (Join-Path $src 'make_icon.py') (Join-Path $src 'app.ico') }
 
 & $csc /nologo /target:winexe /platform:x64 /optimize+ `
   "/out:$out\EpubDude.exe" "/win32icon:$src\app.ico" "/win32manifest:$src\app.manifest" `

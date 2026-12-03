@@ -1,3 +1,5 @@
+<img src="brand/EPUB_Dude_Master_MaskSafe_1024.png" width="112" alt="EPUB Dude icon">
+
 # EPUB Dude
 
 **A page-based EPUB reader for Windows: it reads like a PDF viewer, and everything stays on your PC.**
@@ -109,8 +111,9 @@ To build the Microsoft Store package, see [`windows-app/store/SUBMISSION-GUIDE.m
 | Path | What it is |
 |---|---|
 | `epub-reader.html` | The reader engine and user interface |
-| `windows-app/src/` | Windows host (`Program.cs`), build, install and uninstall scripts, icon generator |
+| `windows-app/src/` | Windows host (`Program.cs`), build, install and uninstall scripts, Store image generator |
 | `windows-app/store/` | Microsoft Store package manifest, packaging script, listing text, screenshots, logos |
+| `brand/` | The EPUB Dude icon: master artwork, Windows .ico, and an atlas of every Android / iPhone / Windows size |
 | `samples/` | Original sample books for testing (written for this project, free of copyright issues) |
 | `docs/` | Privacy policy (for GitHub Pages) and README images |
 

@@ -16,7 +16,7 @@ because they are tied to your identity and your Microsoft account.
 | `listing/store-logo-*.png` | Store logos (300 px and 1080 px) |
 | `../../docs/privacy-policy.html` | Privacy policy — needs to be online at a public address (step 5) |
 | `package-assets/` | Tile and taskbar icons used inside the package |
-| `make_store_assets.py`, `make_sample_book.py`, `tools/` | Scripts that generated the above |
+| `../src/make_store_assets.ps1`, `make_sample_book.py`, `tools/` | Scripts that generated the above (logos come from the artwork in `/brand`) |
 
 ## 1. Create your developer account (free)
 

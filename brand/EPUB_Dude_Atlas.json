@@ -1,0 +1,1383 @@
+{
+  "frames": {
+    "generic_1024.png": {
+      "frame": {
+        "x": 4,
+        "y": 4,
+        "w": 1024,
+        "h": 1024
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 1024
+      },
+      "sourceSize": {
+        "w": 1024,
+        "h": 1024
+      },
+      "sourceFile": "universal/png/EPUB_Dude_1024.png"
+    },
+    "apple_1024.png": {
+      "frame": {
+        "x": 1032,
+        "y": 4,
+        "w": 1024,
+        "h": 1024
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 1024
+      },
+      "sourceSize": {
+        "w": 1024,
+        "h": 1024
+      },
+      "sourceFile": "ios/AppIcon.appiconset/ios-marketing-1024pt-1x.png"
+    },
+    "generic_512.png": {
+      "frame": {
+        "x": 2060,
+        "y": 4,
+        "w": 512,
+        "h": 512
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      },
+      "sourceSize": {
+        "w": 512,
+        "h": 512
+      },
+      "sourceFile": "universal/png/EPUB_Dude_512.png"
+    },
+    "google_play_512.png": {
+      "frame": {
+        "x": 2576,
+        "y": 4,
+        "w": 512,
+        "h": 512
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      },
+      "sourceSize": {
+        "w": 512,
+        "h": 512
+      },
+      "sourceFile": "android/google-play/EPUB_Dude_Play_512.png"
+    },
+    "android_adaptive_foreground_xxxhdpi.png": {
+      "frame": {
+        "x": 3092,
+        "y": 4,
+        "w": 432,
+        "h": 432
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 432,
+        "h": 432
+      },
+      "sourceSize": {
+        "w": 432,
+        "h": 432
+      },
+      "sourceFile": "android/res/mipmap-xxxhdpi/ic_launcher_foreground.png"
+    },
+    "android_adaptive_monochrome_xxxhdpi.png": {
+      "frame": {
+        "x": 3528,
+        "y": 4,
+        "w": 432,
+        "h": 432
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 432,
+        "h": 432
+      },
+      "sourceSize": {
+        "w": 432,
+        "h": 432
+      },
+      "sourceFile": "android/res/mipmap-xxxhdpi/ic_launcher_monochrome.png"
+    },
+    "android_adaptive_foreground_xxhdpi.png": {
+      "frame": {
+        "x": 4,
+        "y": 1032,
+        "w": 324,
+        "h": 324
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 324,
+        "h": 324
+      },
+      "sourceSize": {
+        "w": 324,
+        "h": 324
+      },
+      "sourceFile": "android/res/mipmap-xxhdpi/ic_launcher_foreground.png"
+    },
+    "android_adaptive_monochrome_xxhdpi.png": {
+      "frame": {
+        "x": 332,
+        "y": 1032,
+        "w": 324,
+        "h": 324
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 324,
+        "h": 324
+      },
+      "sourceSize": {
+        "w": 324,
+        "h": 324
+      },
+      "sourceFile": "android/res/mipmap-xxhdpi/ic_launcher_monochrome.png"
+    },
+    "generic_256.png": {
+      "frame": {
+        "x": 660,
+        "y": 1032,
+        "w": 256,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 256
+      },
+      "sourceFile": "universal/png/EPUB_Dude_256.png"
+    },
+    "android_adaptive_foreground_xhdpi.png": {
+      "frame": {
+        "x": 920,
+        "y": 1032,
+        "w": 216,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 216
+      },
+      "sourceFile": "android/res/mipmap-xhdpi/ic_launcher_foreground.png"
+    },
+    "android_adaptive_monochrome_xhdpi.png": {
+      "frame": {
+        "x": 1140,
+        "y": 1032,
+        "w": 216,
+        "h": 216
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 216
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 216
+      },
+      "sourceFile": "android/res/mipmap-xhdpi/ic_launcher_monochrome.png"
+    },
+    "generic_192.png": {
+      "frame": {
+        "x": 1360,
+        "y": 1032,
+        "w": 192,
+        "h": 192
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 192,
+        "h": 192
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      },
+      "sourceFile": "universal/png/EPUB_Dude_192.png"
+    },
+    "android_legacy_xxxhdpi.png": {
+      "frame": {
+        "x": 1556,
+        "y": 1032,
+        "w": 192,
+        "h": 192
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 192,
+        "h": 192
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      },
+      "sourceFile": "android/res/mipmap-xxxhdpi/ic_launcher.png"
+    },
+    "android_round_xxxhdpi.png": {
+      "frame": {
+        "x": 1752,
+        "y": 1032,
+        "w": 192,
+        "h": 192
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 192,
+        "h": 192
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      },
+      "sourceFile": "android/res/mipmap-xxxhdpi/ic_launcher_round.png"
+    },
+    "generic_180.png": {
+      "frame": {
+        "x": 1948,
+        "y": 1032,
+        "w": 180,
+        "h": 180
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 180,
+        "h": 180
+      },
+      "sourceSize": {
+        "w": 180,
+        "h": 180
+      },
+      "sourceFile": "universal/png/EPUB_Dude_180.png"
+    },
+    "apple_180.png": {
+      "frame": {
+        "x": 2132,
+        "y": 1032,
+        "w": 180,
+        "h": 180
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 180,
+        "h": 180
+      },
+      "sourceSize": {
+        "w": 180,
+        "h": 180
+      },
+      "sourceFile": "ios/AppIcon.appiconset/iphone-60pt-3x.png"
+    },
+    "generic_176.png": {
+      "frame": {
+        "x": 2316,
+        "y": 1032,
+        "w": 176,
+        "h": 176
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 176
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 176
+      },
+      "sourceFile": "universal/png/EPUB_Dude_176.png"
+    },
+    "generic_167.png": {
+      "frame": {
+        "x": 2496,
+        "y": 1032,
+        "w": 167,
+        "h": 167
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 167,
+        "h": 167
+      },
+      "sourceSize": {
+        "w": 167,
+        "h": 167
+      },
+      "sourceFile": "universal/png/EPUB_Dude_167.png"
+    },
+    "apple_167.png": {
+      "frame": {
+        "x": 2667,
+        "y": 1032,
+        "w": 167,
+        "h": 167
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 167,
+        "h": 167
+      },
+      "sourceSize": {
+        "w": 167,
+        "h": 167
+      },
+      "sourceFile": "ios/AppIcon.appiconset/ipad-83.5pt-2x.png"
+    },
+    "android_adaptive_foreground_hdpi.png": {
+      "frame": {
+        "x": 2838,
+        "y": 1032,
+        "w": 162,
+        "h": 162
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 162,
+        "h": 162
+      },
+      "sourceSize": {
+        "w": 162,
+        "h": 162
+      },
+      "sourceFile": "android/res/mipmap-hdpi/ic_launcher_foreground.png"
+    },
+    "android_adaptive_monochrome_hdpi.png": {
+      "frame": {
+        "x": 3004,
+        "y": 1032,
+        "w": 162,
+        "h": 162
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 162,
+        "h": 162
+      },
+      "sourceSize": {
+        "w": 162,
+        "h": 162
+      },
+      "sourceFile": "android/res/mipmap-hdpi/ic_launcher_monochrome.png"
+    },
+    "generic_152.png": {
+      "frame": {
+        "x": 3170,
+        "y": 1032,
+        "w": 152,
+        "h": 152
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 152
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 152
+      },
+      "sourceFile": "universal/png/EPUB_Dude_152.png"
+    },
+    "apple_152.png": {
+      "frame": {
+        "x": 3326,
+        "y": 1032,
+        "w": 152,
+        "h": 152
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 152
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 152
+      },
+      "sourceFile": "ios/AppIcon.appiconset/ipad-76pt-2x.png"
+    },
+    "generic_150.png": {
+      "frame": {
+        "x": 3482,
+        "y": 1032,
+        "w": 150,
+        "h": 150
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 150,
+        "h": 150
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 150
+      },
+      "sourceFile": "universal/png/EPUB_Dude_150.png"
+    },
+    "generic_144.png": {
+      "frame": {
+        "x": 3636,
+        "y": 1032,
+        "w": 144,
+        "h": 144
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 144
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 144
+      },
+      "sourceFile": "universal/png/EPUB_Dude_144.png"
+    },
+    "android_legacy_xxhdpi.png": {
+      "frame": {
+        "x": 3784,
+        "y": 1032,
+        "w": 144,
+        "h": 144
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 144
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 144
+      },
+      "sourceFile": "android/res/mipmap-xxhdpi/ic_launcher.png"
+    },
+    "android_round_xxhdpi.png": {
+      "frame": {
+        "x": 3932,
+        "y": 1032,
+        "w": 144,
+        "h": 144
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 144
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 144
+      },
+      "sourceFile": "android/res/mipmap-xxhdpi/ic_launcher_round.png"
+    },
+    "generic_128.png": {
+      "frame": {
+        "x": 4,
+        "y": 1360,
+        "w": 128,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      },
+      "sourceFile": "universal/png/EPUB_Dude_128.png"
+    },
+    "generic_120.png": {
+      "frame": {
+        "x": 136,
+        "y": 1360,
+        "w": 120,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 120
+      },
+      "sourceFile": "universal/png/EPUB_Dude_120.png"
+    },
+    "apple_120.png": {
+      "frame": {
+        "x": 260,
+        "y": 1360,
+        "w": 120,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 120
+      },
+      "sourceFile": "ios/AppIcon.appiconset/iphone-40pt-3x.png"
+    },
+    "android_adaptive_foreground_mdpi.png": {
+      "frame": {
+        "x": 384,
+        "y": 1360,
+        "w": 108,
+        "h": 108
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 108,
+        "h": 108
+      },
+      "sourceSize": {
+        "w": 108,
+        "h": 108
+      },
+      "sourceFile": "android/res/mipmap-mdpi/ic_launcher_foreground.png"
+    },
+    "android_adaptive_monochrome_mdpi.png": {
+      "frame": {
+        "x": 496,
+        "y": 1360,
+        "w": 108,
+        "h": 108
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 108,
+        "h": 108
+      },
+      "sourceSize": {
+        "w": 108,
+        "h": 108
+      },
+      "sourceFile": "android/res/mipmap-mdpi/ic_launcher_monochrome.png"
+    },
+    "generic_96.png": {
+      "frame": {
+        "x": 608,
+        "y": 1360,
+        "w": 96,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 96
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 96
+      },
+      "sourceFile": "universal/png/EPUB_Dude_96.png"
+    },
+    "android_legacy_xhdpi.png": {
+      "frame": {
+        "x": 708,
+        "y": 1360,
+        "w": 96,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 96
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 96
+      },
+      "sourceFile": "android/res/mipmap-xhdpi/ic_launcher.png"
+    },
+    "android_round_xhdpi.png": {
+      "frame": {
+        "x": 808,
+        "y": 1360,
+        "w": 96,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 96
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 96
+      },
+      "sourceFile": "android/res/mipmap-xhdpi/ic_launcher_round.png"
+    },
+    "generic_88.png": {
+      "frame": {
+        "x": 908,
+        "y": 1360,
+        "w": 88,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 88
+      },
+      "sourceFile": "universal/png/EPUB_Dude_88.png"
+    },
+    "generic_87.png": {
+      "frame": {
+        "x": 1000,
+        "y": 1360,
+        "w": 87,
+        "h": 87
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 87,
+        "h": 87
+      },
+      "sourceSize": {
+        "w": 87,
+        "h": 87
+      },
+      "sourceFile": "universal/png/EPUB_Dude_87.png"
+    },
+    "apple_87.png": {
+      "frame": {
+        "x": 1091,
+        "y": 1360,
+        "w": 87,
+        "h": 87
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 87,
+        "h": 87
+      },
+      "sourceSize": {
+        "w": 87,
+        "h": 87
+      },
+      "sourceFile": "ios/AppIcon.appiconset/iphone-29pt-3x.png"
+    },
+    "generic_80.png": {
+      "frame": {
+        "x": 1182,
+        "y": 1360,
+        "w": 80,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 80
+      },
+      "sourceFile": "universal/png/EPUB_Dude_80.png"
+    },
+    "apple_80.png": {
+      "frame": {
+        "x": 1266,
+        "y": 1360,
+        "w": 80,
+        "h": 80
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 80
+      },
+      "sourceSize": {
+        "w": 80,
+        "h": 80
+      },
+      "sourceFile": "ios/AppIcon.appiconset/iphone-40pt-2x.png"
+    },
+    "generic_76.png": {
+      "frame": {
+        "x": 1350,
+        "y": 1360,
+        "w": 76,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 76,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 76,
+        "h": 76
+      },
+      "sourceFile": "universal/png/EPUB_Dude_76.png"
+    },
+    "apple_76.png": {
+      "frame": {
+        "x": 1430,
+        "y": 1360,
+        "w": 76,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 76,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 76,
+        "h": 76
+      },
+      "sourceFile": "ios/AppIcon.appiconset/ipad-76pt-1x.png"
+    },
+    "generic_72.png": {
+      "frame": {
+        "x": 1510,
+        "y": 1360,
+        "w": 72,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 72
+      },
+      "sourceFile": "universal/png/EPUB_Dude_72.png"
+    },
+    "android_legacy_hdpi.png": {
+      "frame": {
+        "x": 1586,
+        "y": 1360,
+        "w": 72,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 72
+      },
+      "sourceFile": "android/res/mipmap-hdpi/ic_launcher.png"
+    },
+    "android_round_hdpi.png": {
+      "frame": {
+        "x": 1662,
+        "y": 1360,
+        "w": 72,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 72
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 72
+      },
+      "sourceFile": "android/res/mipmap-hdpi/ic_launcher_round.png"
+    },
+    "generic_64.png": {
+      "frame": {
+        "x": 1738,
+        "y": 1360,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      },
+      "sourceFile": "universal/png/EPUB_Dude_64.png"
+    },
+    "generic_60.png": {
+      "frame": {
+        "x": 1806,
+        "y": 1360,
+        "w": 60,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 60,
+        "h": 60
+      },
+      "sourceFile": "universal/png/EPUB_Dude_60.png"
+    },
+    "apple_60.png": {
+      "frame": {
+        "x": 1870,
+        "y": 1360,
+        "w": 60,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 60,
+        "h": 60
+      },
+      "sourceFile": "ios/AppIcon.appiconset/iphone-20pt-3x.png"
+    },
+    "generic_58.png": {
+      "frame": {
+        "x": 1934,
+        "y": 1360,
+        "w": 58,
+        "h": 58
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 58,
+        "h": 58
+      },
+      "sourceSize": {
+        "w": 58,
+        "h": 58
+      },
+      "sourceFile": "universal/png/EPUB_Dude_58.png"
+    },
+    "apple_58.png": {
+      "frame": {
+        "x": 1996,
+        "y": 1360,
+        "w": 58,
+        "h": 58
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 58,
+        "h": 58
+      },
+      "sourceSize": {
+        "w": 58,
+        "h": 58
+      },
+      "sourceFile": "ios/AppIcon.appiconset/iphone-29pt-2x.png"
+    },
+    "generic_48.png": {
+      "frame": {
+        "x": 2058,
+        "y": 1360,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "sourceFile": "universal/png/EPUB_Dude_48.png"
+    },
+    "android_legacy_mdpi.png": {
+      "frame": {
+        "x": 2110,
+        "y": 1360,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "sourceFile": "android/res/mipmap-mdpi/ic_launcher.png"
+    },
+    "android_round_mdpi.png": {
+      "frame": {
+        "x": 2162,
+        "y": 1360,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      },
+      "sourceFile": "android/res/mipmap-mdpi/ic_launcher_round.png"
+    },
+    "generic_44.png": {
+      "frame": {
+        "x": 2214,
+        "y": 1360,
+        "w": 44,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 44
+      },
+      "sourceSize": {
+        "w": 44,
+        "h": 44
+      },
+      "sourceFile": "universal/png/EPUB_Dude_44.png"
+    },
+    "generic_40.png": {
+      "frame": {
+        "x": 2262,
+        "y": 1360,
+        "w": 40,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "sourceFile": "universal/png/EPUB_Dude_40.png"
+    },
+    "apple_40.png": {
+      "frame": {
+        "x": 2306,
+        "y": 1360,
+        "w": 40,
+        "h": 40
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 40
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 40
+      },
+      "sourceFile": "ios/AppIcon.appiconset/iphone-20pt-2x.png"
+    },
+    "generic_36.png": {
+      "frame": {
+        "x": 2350,
+        "y": 1360,
+        "w": 36,
+        "h": 36
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 36,
+        "h": 36
+      },
+      "sourceSize": {
+        "w": 36,
+        "h": 36
+      },
+      "sourceFile": "universal/png/EPUB_Dude_36.png"
+    },
+    "generic_32.png": {
+      "frame": {
+        "x": 2390,
+        "y": 1360,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      },
+      "sourceFile": "universal/png/EPUB_Dude_32.png"
+    },
+    "generic_30.png": {
+      "frame": {
+        "x": 2426,
+        "y": 1360,
+        "w": 30,
+        "h": 30
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 30,
+        "h": 30
+      },
+      "sourceSize": {
+        "w": 30,
+        "h": 30
+      },
+      "sourceFile": "universal/png/EPUB_Dude_30.png"
+    },
+    "generic_29.png": {
+      "frame": {
+        "x": 2460,
+        "y": 1360,
+        "w": 29,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 29,
+        "h": 29
+      },
+      "sourceSize": {
+        "w": 29,
+        "h": 29
+      },
+      "sourceFile": "universal/png/EPUB_Dude_29.png"
+    },
+    "apple_29.png": {
+      "frame": {
+        "x": 2493,
+        "y": 1360,
+        "w": 29,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 29,
+        "h": 29
+      },
+      "sourceSize": {
+        "w": 29,
+        "h": 29
+      },
+      "sourceFile": "ios/AppIcon.appiconset/ipad-29pt-1x.png"
+    },
+    "generic_24.png": {
+      "frame": {
+        "x": 2526,
+        "y": 1360,
+        "w": 24,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 24
+      },
+      "sourceFile": "universal/png/EPUB_Dude_24.png"
+    },
+    "generic_20.png": {
+      "frame": {
+        "x": 2554,
+        "y": 1360,
+        "w": 20,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 20
+      },
+      "sourceFile": "universal/png/EPUB_Dude_20.png"
+    },
+    "apple_20.png": {
+      "frame": {
+        "x": 2578,
+        "y": 1360,
+        "w": 20,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 20,
+        "h": 20
+      },
+      "sourceFile": "ios/AppIcon.appiconset/ipad-20pt-1x.png"
+    },
+    "generic_16.png": {
+      "frame": {
+        "x": 2602,
+        "y": 1360,
+        "w": 16,
+        "h": 16
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16
+      },
+      "sourceSize": {
+        "w": 16,
+        "h": 16
+      },
+      "sourceFile": "universal/png/EPUB_Dude_16.png"
+    }
+  },
+  "meta": {
+    "app": "EPUB Dude icon export",
+    "version": "1.0",
+    "image": "EPUB_Dude_Atlas.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 4096,
+      "h": 2048
+    },
+    "scale": "1",
+    "padding": 4,
+    "coordinate_origin": "top-left",
+    "note": "Unrotated, untrimmed frames. PNG pixels; no labels are part of the atlas."
+  }
+}
