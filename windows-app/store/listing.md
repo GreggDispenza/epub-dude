@@ -26,6 +26,8 @@ EPUB Dude is an e-book reader for Windows that lays out every book as real pages
 
 **Make it yours**
 • Bookmarks, and highlights in three colours with notes
+• Export your highlights and notes as Markdown, a web page or plain text
+• Print or save as PDF, exactly as the pages appear
 • Every book reopens exactly where you left off
 • "Continue reading" on the home screen, with your page and progress
 • A library built from your own folders, with covers and search
@@ -58,6 +60,7 @@ Single page, scrolling, two-page spread and two-page scrolling views
 Page thumbnails and a clickable table of contents
 Search the whole book with highlighted matches
 Bookmarks, and highlights in three colours with notes
+Export highlights and notes; print or save pages as PDF
 Reopens every book exactly where you left off
 Library from your own folders, with covers and search
 Shelves (Reading, Not started, Finished) and your own collections

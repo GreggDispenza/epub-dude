@@ -205,6 +205,26 @@ body:not(.in-app) .app-only{display:none!important}
 #aboutDlg .data b{display:block;color:var(--ui-fg);font-weight:600;margin-bottom:2px}
 #aboutDlg .pfoot{gap:8px;margin-top:18px}
 #aboutDlg .secondary{border:1px solid var(--ui-border);background:var(--input-bg);color:var(--ui-fg);border-radius:7px;padding:7px 14px;cursor:pointer}
+#printDlg{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center}
+#printDlg .box{background:var(--pop-bg);border-radius:12px;padding:22px 26px 18px;width:min(420px,92vw);box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#printDlg h3{margin:0 0 14px;font-size:17px}
+#printDlg fieldset{border:0;margin:0;padding:0;display:grid;gap:9px}
+#printDlg legend{font-weight:600;margin-bottom:8px;padding:0}
+#printDlg label{display:flex;align-items:center;gap:8px}
+#printDlg .muted{color:var(--ui-muted)}
+#printDlg input[type=number]{width:64px;padding:3px 6px;border:1px solid var(--ui-border);border-radius:5px;background:var(--input-bg);color:var(--ui-fg)}
+#printDlg .opt{margin-top:14px;padding-top:12px;border-top:1px solid var(--ui-border)}
+#printDlg p{color:var(--ui-muted);font-size:12px;margin:12px 0 0;line-height:1.45}
+#printDlg .pfoot{gap:8px;margin-top:18px}
+#printDlg .secondary{border:1px solid var(--ui-border);background:var(--input-bg);color:var(--ui-fg);border-radius:7px;padding:7px 14px;cursor:pointer}
+#printRoot{position:fixed;left:-100000px;top:0;visibility:hidden;pointer-events:none}
+.print-page{position:relative;overflow:hidden;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.print-page:last-child{break-after:auto}
+@media print{
+  body>*:not(#printRoot){display:none!important}
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  #printRoot{position:static!important;visibility:visible!important}
+}
 .keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 24px;color:var(--ui-muted)}
 .keys div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--ui-border);padding:4px 0}
 kbd{font:11px/1 Consolas,monospace;background:var(--input-bg);border:1px solid var(--ui-border);border-bottom-width:2px;border-radius:4px;padding:2px 5px;color:var(--ui-fg)}
@@ -294,7 +314,7 @@ kbd{font:11px/1 Consolas,monospace;background:var(--input-bg);border:1px solid v
       <section class="panel" data-panel="thumbs"><header>Page thumbnails</header><div id="thumbList" class="scroll"></div></section>
       <section class="panel" data-panel="toc"><header>Contents<span class="sp"></span><button class="mini" id="tocExpand" title="Expand all">Expand</button><button class="mini" id="tocCollapse" title="Collapse all">Collapse</button></header><div id="tocList" class="scroll"></div></section>
       <section class="panel" data-panel="bookmarks"><header>Bookmarks<span class="sp"></span><button class="mini" id="bmAdd" title="Bookmark this page (Ctrl+B)">+ Add</button></header><div id="bmList" class="scroll"></div></section>
-      <section class="panel" data-panel="highlights"><header>Highlights</header><div id="hlList" class="scroll"></div></section>
+      <section class="panel" data-panel="highlights"><header>Highlights<span class="sp"></span><button class="mini" id="hlExport" title="Save highlights, notes and bookmarks to a file">Export…</button></header><div id="hlList" class="scroll"></div></section>
       <section class="panel" data-panel="search"><header>Find</header>
         <div class="search-box">
           <input id="searchInput" type="search" placeholder="Find in book…" autocomplete="off" spellcheck="false">
@@ -352,11 +372,13 @@ kbd{font:11px/1 Consolas,monospace;background:var(--input-bg);border:1px solid v
           <div><span>Bookmark page</span><span><kbd>Ctrl</kbd> <kbd>B</kbd></span></div>
           <div><span>Read mode / full screen</span><span><kbd>Ctrl</kbd> <kbd>H</kbd> · <kbd>Ctrl</kbd> <kbd>L</kbd></span></div>
           <div><span>Side panel</span><span><kbd>F4</kbd></span></div>
+          <div><span>Print / save as PDF</span><span><kbd>Ctrl</kbd> <kbd>P</kbd></span></div>
+          <div><span>Book properties</span><span><kbd>Ctrl</kbd> <kbd>D</kbd></span></div>
           <div><span>Close book</span><span><kbd>Ctrl</kbd> <kbd>W</kbd></span></div>
           <div><span>Back after following a link</span><span><kbd>Alt</kbd> <kbd>←</kbd></span></div>
           <div><span>Highlight text</span><span>select text</span></div>
         </div>
-        <footer class="home-foot">EPUB Dude 1.4.0 · Developed by Ambrose Tong · © 2026</footer>
+        <footer class="home-foot">EPUB Dude 1.5.0 · Developed by Ambrose Tong · © 2026</footer>
       </div>
     </div>
   </div>
@@ -1717,7 +1739,7 @@ document.addEventListener('keydown', e => {
     if (!$('#selPop').hidden) { hideSelPop(); return; }
     if (document.body.classList.contains('readmode') && !document.fullscreenElement) { setReadMode(false); return; }
   }
-  if (!book || !$('#home').hidden) return;
+  if (!book || !$('#home').hidden) { if (mod && k.toLowerCase() === 'p') e.preventDefault(); return; }
   if (mod && k.toLowerCase() === 'f') { e.preventDefault(); openSearch(); return; }
   if (mod && (k === '=' || k === '+')) { e.preventDefault(); zoomStep(1); return; }
   if (mod && k === '-') { e.preventDefault(); zoomStep(-1); return; }
@@ -1726,6 +1748,8 @@ document.addEventListener('keydown', e => {
   if (mod && k === '2') { e.preventDefault(); setZoom('fit-width'); return; }
   if (mod && k.toLowerCase() === 'b') { e.preventDefault(); toggleBookmark(); return; }
   if (mod && k.toLowerCase() === 'w') { e.preventDefault(); closeCurrentBook(); return; }
+  if (mod && !e.shiftKey && k.toLowerCase() === 'p') { e.preventDefault(); showPrintDialog(); return; }
+  if (mod && !e.shiftKey && k.toLowerCase() === 'd') { e.preventDefault(); showPanel('info'); return; }
   if (k === 'F11') { e.preventDefault(); if (IN_APP) host({ type: 'fullscreen' }); else toggleFullscreen(); return; }
   if (mod && k.toLowerCase() === 'h') { e.preventDefault(); setReadMode(!document.body.classList.contains('readmode')); return; }
   if (mod && k.toLowerCase() === 'l') { e.preventDefault(); toggleFullscreen(); return; }
@@ -2035,6 +2059,144 @@ $('#homeAddFolder').addEventListener('click', () => host({ type: 'addFolder' }))
 $('#libRescan').addEventListener('click', () => host({ type: 'rescan' }));
 $('#homeDefault').addEventListener('click', () => host({ type: 'makeDefault' }));
 
+/* ---------------- printing ---------------- */
+function showPrintDialog() {
+  if (!book || $('#printDlg') || !book.total) return;
+  const { ci } = locate(curPage);
+  const cs = book.starts[ci] + 1, ce = book.starts[ci] + book.chapters[ci].pages, n = book.total;
+  const darkPages = !book.fixed && settings.theme !== 'light';
+  const dlg = document.createElement('div'); dlg.id = 'printDlg';
+  dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-label', 'Print');
+  dlg.innerHTML = `<div class="box"><h3>Print</h3>
+    <fieldset><legend>Pages to print</legend>
+      <label><input type="radio" name="prRange" value="all" checked> All pages <span class="muted">(${n})</span></label>
+      <label><input type="radio" name="prRange" value="cur"> Current page <span class="muted">(${curPage + 1})</span></label>
+      <label><input type="radio" name="prRange" value="ch"> Current chapter <span class="muted">(pages ${cs}–${ce})</span></label>
+      <label><input type="radio" name="prRange" value="range"> Pages
+        <input type="number" id="prFrom" min="1" max="${n}" value="${curPage + 1}" aria-label="First page"> to
+        <input type="number" id="prTo" min="1" max="${n}" value="${Math.min(n, curPage + 10)}" aria-label="Last page"></label>
+    </fieldset>
+    ${darkPages ? '<div class="opt"><label><input type="checkbox" id="prWhite" checked> Print on white paper (not in the current page colour)</label></div>' : ''}
+    <p>Pages are printed exactly as they appear, one book page per sheet. To make a PDF, choose <b>Save as PDF</b> or <b>Microsoft Print to PDF</b> as the printer in the next window.</p>
+    <div class="pfoot"><button class="secondary" data-act="cancel">Cancel</button><button class="primary" data-act="ok">Print…</button></div></div>`;
+  const close = () => { dlg.remove(); document.removeEventListener('keydown', onKey, true); viewer.focus(); };
+  const ok = () => {
+    const v = dlg.querySelector('input[name=prRange]:checked').value;
+    let a = 0, b = n - 1;
+    if (v === 'cur') a = b = curPage;
+    else if (v === 'ch') { a = cs - 1; b = ce - 1; }
+    else if (v === 'range') {
+      a = clamp(Math.round(+$('#prFrom').value || 1), 1, n) - 1; b = clamp(Math.round(+$('#prTo').value || n), 1, n) - 1;
+      if (b < a) [a, b] = [b, a];
+    }
+    const white = darkPages ? $('#prWhite').checked : false;
+    close(); printPages(a, b, white);
+  };
+  const onKey = e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); ok(); }
+    else e.stopPropagation();   // keep reader shortcuts (arrows, Home, End…) out of the dialog
+  };
+  dlg.addEventListener('click', e => {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'ok') ok(); else if (e.target === dlg || act === 'cancel') close();
+  });
+  for (const id of ['#prFrom', '#prTo']) dlg.querySelector(id).addEventListener('focus', () => { dlg.querySelector('input[value=range]').checked = true; });
+  document.addEventListener('keydown', onKey, true);
+  document.body.append(dlg);
+  dlg.querySelector('.primary').focus();
+}
+let printing = false;
+async function printPages(a, b, white) {
+  if (printing || !book) return;
+  printing = true;
+  const root = document.createElement('div'); root.id = 'printRoot';
+  const pageStyle = document.createElement('style');
+  const cleanup = () => { root.remove(); pageStyle.remove(); removeEventListener('afterprint', cleanup); printing = false; };
+  try {
+    busy('Preparing pages for printing…', 0);
+    // a separate style sheet, so the pages on screen keep their colours
+    const saved = settings.theme;
+    if (white) settings.theme = 'light';
+    const sheet = new CSSStyleSheet(); sheet.replaceSync(globalCss());
+    settings.theme = saved;
+    pageStyle.textContent = `@page{size:${L.W}px ${L.H}px;margin:0}.print-page{width:${L.W}px;height:${L.H}px}`;
+    document.head.append(pageStyle); document.body.append(root);
+    const count = b - a + 1;
+    for (let p = a; p <= b; p++) {
+      const { ci, pi } = locate(p);
+      const dom = buildPageDom(ci, pi, { folio: true, page: p });
+      dom.root.adoptedStyleSheets = [sheet, book.chapters[ci].sheet];
+      const d = document.createElement('div'); d.className = 'print-page'; d.append(dom.host); root.append(d);
+      if ((p - a) % 15 === 14) { busy(`Preparing pages for printing… ${p - a + 1} of ${count}`, (p - a + 1) / count); await nextFrame(); }
+    }
+    const imgs = [...root.querySelectorAll('.page-host')].flatMap(h => [...h.shadowRoot.querySelectorAll('img')]).filter(i => !i.complete);
+    if (imgs.length) await Promise.race([Promise.all(imgs.map(i => new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); }))), sleep(8000)]);
+    if (document.fonts.status !== 'loaded') await Promise.race([document.fonts.ready, sleep(3000)]);
+    busy(null);
+    addEventListener('afterprint', cleanup);
+    await nextFrame();
+    window.print();
+  } catch (err) {
+    console.error(err); busy(null); cleanup();
+    toast('Could not print: ' + err.message, true);
+  }
+}
+
+/* ---------------- export highlights, notes and bookmarks ---------------- */
+const HL_NAMES = { yellow: 'Yellow', green: 'Green', pink: 'Pink' };
+function exportNotes() {
+  if (!book) return;
+  const st = bs(), m = book.meta;
+  const hls = [...st.highlights].sort((x, y) => (x.page ?? 0) - (y.page ?? 0) || x.start - y.start);
+  const bms = st.bookmarks.map(b => ({ b, p: pageFromPos(b.pos) })).sort((x, y) => x.p - y.p);
+  if (!hls.length && !bms.length) { toast('This book has no highlights, notes or bookmarks yet.'); return; }
+  const title = m.title || book.fileName || 'Book', author = m.creator || '';
+  const date = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  const sec = h => book.chapters[h.ci]?.title || '';
+  const one = s => String(s || '').replace(/\s+/g, ' ').trim();
+  const pg = h => h.page != null ? 'Page ' + (h.page + 1) : '';
+  const counts = `${hls.length} highlight${hls.length === 1 ? '' : 's'}, ${hls.filter(h => h.note).length} with notes, ${bms.length} bookmark${bms.length === 1 ? '' : 's'}`;
+
+  // Markdown
+  let md = `# ${title}\n\n${author ? `*${author}*\n\n` : ''}Exported from EPUB Dude on ${date} · ${counts}\n`;
+  // plain text
+  let txt = `${title}\n${author ? author + '\n' : ''}Exported from EPUB Dude on ${date} (${counts})\n`;
+  // web page
+  let html = '';
+  if (hls.length) {
+    md += `\n## Highlights\n`; txt += `\n\nHIGHLIGHTS\n==========\n`; html += '<h2>Highlights</h2>';
+    let last = null;
+    for (const h of hls) {
+      const s = sec(h);
+      if (s !== last) { last = s; if (s) { md += `\n### ${one(s)}\n`; txt += `\n${one(s)}\n${'-'.repeat(Math.min(60, one(s).length))}\n`; html += `<h3>${esc(s)}</h3>`; } }
+      md += `\n> ${one(h.text)}\n\n${[pg(h), HL_NAMES[h.color] || ''].filter(Boolean).join(' · ')}\n`;
+      txt += `\n"${one(h.text)}"\n  ${[pg(h), HL_NAMES[h.color] || ''].filter(Boolean).join(', ')}\n`;
+      if (h.note) { md += `\n**Note:** ${one(h.note)}\n`; txt += `  Note: ${one(h.note)}\n`; }
+      html += `<div class="hl" style="border-color:${HL_COLORS[h.color] || HL_COLORS.yellow}"><blockquote>${esc(one(h.text))}</blockquote>${h.note ? `<div class="note"><b>Note:</b> ${esc(h.note)}</div>` : ''}<div class="meta">${esc(pg(h))}</div></div>`;
+    }
+  }
+  if (bms.length) {
+    md += `\n## Bookmarks\n\n`; txt += `\n\nBOOKMARKS\n=========\n\n`; html += '<h2>Bookmarks</h2><ul class="bm">';
+    for (const { b, p } of bms) { md += `- Page ${p + 1}: ${one(b.label)}\n`; txt += `Page ${p + 1}: ${one(b.label)}\n`; html += `<li><span>Page ${p + 1}</span> ${esc(b.label)}</li>`; }
+    html += '</ul>';
+  }
+  html = `<!DOCTYPE html><html lang="${esc(m.language || 'en')}"><head><meta charset="utf-8"><title>${esc(title)}: highlights and notes</title>
+<style>body{font:16px/1.55 Georgia,serif;color:#1b1b1b;max-width:720px;margin:40px auto;padding:0 24px}h1{margin:0;font-size:30px}.by{font-style:italic;color:#555;margin:4px 0 0}
+.sub{font:13px "Segoe UI",system-ui,sans-serif;color:#777;margin:10px 0 28px}h2{font:600 20px "Segoe UI",system-ui,sans-serif;border-bottom:1px solid #ddd;padding-bottom:6px;margin-top:36px}
+h3{font:600 15px "Segoe UI",system-ui,sans-serif;color:#444;margin:26px 0 8px}.hl{border-left:4px solid;padding:2px 0 2px 14px;margin:14px 0;break-inside:avoid}
+blockquote{margin:0}.note{font:14px/1.5 "Segoe UI",system-ui,sans-serif;background:#f6f6f6;border-radius:6px;padding:6px 10px;margin-top:6px}
+.meta{font:12px "Segoe UI",system-ui,sans-serif;color:#888;margin-top:4px}.bm{padding-left:20px}.bm span{font:12px "Segoe UI",system-ui,sans-serif;color:#888;display:inline-block;min-width:64px}</style></head>
+<body><h1>${esc(title)}</h1>${author ? `<p class="by">${esc(author)}</p>` : ''}<p class="sub">Exported from EPUB Dude on ${esc(date)} · ${esc(counts)}</p>${html}</body></html>`;
+
+  const name = (title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Book') + ' - highlights and notes';
+  if (IN_APP) { host({ type: 'saveNotes', name, md, html, txt }); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' })); a.download = name + '.md';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('#hlExport').addEventListener('click', exportNotes);
+
 /* ---------------- commands (used by the Windows app's menu bar) ---------------- */
 function postState() {
   host({ type: 'state', hasBook: !!book, view: book ? viewName() : null, readMode: document.body.classList.contains('readmode') });
@@ -2094,6 +2256,7 @@ const COMMANDS = {
   next: () => nextPage(), prev: () => prevPage(), first: () => goTo(0), last: () => goTo(book.total - 1),
   goto: () => { $('#pageInput').focus(); $('#pageInput').select(); }, back: goBack,
   find: () => openSearch(), findNext: () => searchNav(1), bookmark: toggleBookmark,
+  print: showPrintDialog, exportNotes,
 };
 function runCommand(name) {
   const fn = COMMANDS[name];
@@ -2185,6 +2348,7 @@ if (IN_APP) {
   chrome.webview.addEventListener('message', async e => {
     const m = e.data;
     if (m?.type === 'library') { setLibrary(m.books || [], m.folders || []); return; }
+    if (m?.type === 'toast') { toast(m.text || '', !!m.error); return; }
     if (m?.type !== 'open') return;
     try {
       const r = await fetch(m.url);

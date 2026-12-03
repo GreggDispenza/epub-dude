@@ -21,12 +21,12 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: System.Reflection.AssemblyCompany("Ambrose Tong")]
 [assembly: System.Reflection.AssemblyCopyright("© 2026 Ambrose Tong")]
 [assembly: System.Reflection.AssemblyDescription("EPUB Dude — developed by Ambrose Tong")]
-[assembly: System.Reflection.AssemblyVersion("1.4.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.4.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.5.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.5.0.0")]
 
 static class Program
 {
-    public const string Version = "1.4.0";
+    public const string Version = "1.5.0";
     public static string PipeName { get { return "EpubDude.Pipe." + Environment.UserName; } }
 
     [STAThread]
@@ -394,7 +394,10 @@ class MainForm : Form
         Item(fileMenu, "Add &Folder to Library…", null, AddLibraryFolder, false);
         Sep(fileMenu);
         Cmd(fileMenu, "&Close Book", "Ctrl+W", "close");
-        Cmd(fileMenu, "Book &Properties", null, "info");
+        Cmd(fileMenu, "&Print…", "Ctrl+P", "print");
+        Cmd(fileMenu, "Expor&t Highlights && Notes…", null, "exportNotes");
+        Sep(fileMenu);
+        Cmd(fileMenu, "Book Propert&ies", "Ctrl+D", "info");
         Item(fileMenu, "Show in File &Explorer", null, ShowInExplorer, true);
         Sep(fileMenu);
         Item(fileMenu, "E&xit", "Alt+F4", Close, false);
@@ -649,6 +652,7 @@ class MainForm : Form
                 try { Directory.CreateDirectory(DataDir); Process.Start("explorer.exe", "\"" + DataDir + "\""); } catch { }
                 break;
             case "fullscreen": ToggleMenuFullScreen(); break;
+            case "saveNotes": SaveNotes(m); break;
             case "state":
                 hasBook = m.TryGetValue("hasBook", out o) && o is bool && (bool)o;
                 foreach (ToolStripMenuItem it in bookItems) it.Enabled = hasBook;
@@ -657,6 +661,37 @@ class MainForm : Form
                 bool readMode = m.TryGetValue("readMode", out o) && o is bool && (bool)o;
                 if (fullByMenu && !readMode) { fullByMenu = false; SetFullScreen(false); }
                 break;
+        }
+    }
+
+    // Saves the highlights and notes the page exported, in the format the user picks.
+    void SaveNotes(Dictionary<string, object> m)
+    {
+        object o;
+        string name = m.TryGetValue("name", out o) ? o as string : null;
+        if (string.IsNullOrEmpty(name)) name = "Highlights and notes";
+        foreach (char c in Path.GetInvalidFileNameChars()) name = name.Replace(c, ' ');
+        using (SaveFileDialog dlg = new SaveFileDialog())
+        {
+            dlg.Title = "Export Highlights and Notes";
+            dlg.Filter = "Markdown (*.md)|*.md|Web page (*.html)|*.html|Plain text (*.txt)|*.txt";
+            dlg.FileName = name;
+            dlg.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            dlg.OverwritePrompt = true;
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            string ext = Path.GetExtension(dlg.FileName).ToLowerInvariant();
+            string key = ext == ".html" || ext == ".htm" ? "html" : ext == ".txt" ? "txt" : ext == ".md" ? "md"
+                : dlg.FilterIndex == 2 ? "html" : dlg.FilterIndex == 3 ? "txt" : "md";
+            string text = m.TryGetValue(key, out o) ? o as string : null;
+            try
+            {
+                File.WriteAllText(dlg.FileName, (text ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n"), new UTF8Encoding(key == "txt"));
+                Post(new Dictionary<string, object> { { "type", "toast" }, { "text", "Saved " + Path.GetFileName(dlg.FileName) } });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "The file could not be saved:\n" + ex.Message, "EPUB Dude", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
     }
 

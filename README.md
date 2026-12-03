@@ -19,8 +19,10 @@ desktop reader: thumbnails, search, bookmarks, highlights with notes, a library 
 - Fixed-layout (pre-paginated) EPUB 3 books, footnotes, images and the book's own fonts
 
 **Tools**
-- Search the whole book, with every match highlighted
+- Search the whole book, with every match highlighted, plus match case and whole words
 - Bookmarks, and highlights in three colours with notes
+- Export highlights, notes and bookmarks as Markdown, a web page or plain text
+- Print, or save as PDF, all pages, the current page, a chapter or a page range, exactly as laid out
 - Reopens every book on the page where you left off
 
 **Library**
