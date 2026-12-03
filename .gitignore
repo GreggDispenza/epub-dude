@@ -1,0 +1,15 @@
+# build output (made by windows-app/src/build.ps1 and windows-app/store/make_msix.ps1)
+/windows-app/EPUB Dude/
+/windows-app/store/layout/
+/windows-app/store/priconfig.xml
+*.msix
+
+# tooling
+__pycache__/
+*.pyc
+node_modules/
+.vs/
+.vscode/
+.claude/
+*.log
+Thumbs.db
