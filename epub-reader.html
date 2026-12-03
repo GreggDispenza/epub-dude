@@ -392,7 +392,7 @@ kbd{font:11px/1 Consolas,monospace;background:var(--input-bg);border:1px solid v
           <div><span>Back after following a link</span><span><kbd>Alt</kbd> <kbd>←</kbd></span></div>
           <div><span>Highlight text</span><span>select text</span></div>
         </div>
-        <footer class="home-foot">EPUB Dude 1.5.3 · Developed by Ambrose Tong · © 2026</footer>
+        <footer class="home-foot">EPUB Dude 1.5.4 · Developed by Ambrose Tong · © 2026</footer>
       </div>
     </div>
   </div>
@@ -1044,6 +1044,30 @@ function textIndex(root) {
   };
 }
 function textOffset(root, node, offset) { const r = document.createRange(); r.setStart(root, 0); r.setEnd(node, offset); return r.toString().length; }
+// Where one paragraph, heading or cell ends and the next begins. The book's text has no character there
+// ("Chapter Two" + "Rules for…" reads "Chapter TwoRules for…"), so snippets show a space at these points.
+// Display only: text offsets (search, highlights, positions) are unchanged.
+const BLOCK_TAGS = /^(p|div|h[1-6]|li|td|th|tr|blockquote|section|article|header|footer|figure|figcaption|dt|dd|pre|table|ul|ol|aside|nav|caption)$/;
+function blockBreaks(ci) {
+  const ch = book.chapters[ci];
+  if (ch.breaks) return ch.breaks;
+  const out = new Set(), w = document.createTreeWalker(ch.frag, NodeFilter.SHOW_TEXT);
+  let pos = 0, prev, n;
+  while ((n = w.nextNode())) {
+    let b = n.parentElement;
+    while (b && b !== ch.frag && !BLOCK_TAGS.test(b.localName)) b = b.parentElement;
+    if (prev !== undefined && b !== prev && n.data.length) out.add(pos);
+    if (n.data.length) prev = b;
+    pos += n.data.length;
+  }
+  return ch.breaks = out;
+}
+function spacedText(ci, a, b) {
+  const t = chapterText(ci), br = blockBreaks(ci);
+  let out = '';
+  for (let i = a; i < b; i++) { if (i > a && br.has(i)) out += ' '; out += t[i]; }
+  return out;
+}
 function chapterText(ci) { const ch = book.chapters[ci]; return ch.text ??= textIndex(ch.frag).text(); }
 
 /* ---------------- pagination ---------------- */
@@ -1435,9 +1459,14 @@ function onContentClick(e) {
   e.preventDefault();
   if (/^(https?|mailto):/i.test(href)) window.open(href, '_blank', 'noopener');
 }
+// a link or contents entry used while the pages are being re-laid out: go there once the new layout is ready
+// (page numbers from the old layout would be wrong by then)
+let pendingNav = null;
+const relayoutPending = () => !!(relayoutPos || relayoutRunning);
 async function goToTarget(path, hash) {
   const ci = book.ciByPath.get(path);
   if (ci == null) { toast('That link points to a part of the book that is not in the reading order.'); return; }
+  if (relayoutPending()) { pendingNav = { path, hash }; return; }
   const pi = await locateTarget(ci, hash);
   goTo(book.starts[ci] + pi, { history: true });
   if (navHistory.length === 1) toast('Press Alt+← or the back button to return.');
@@ -1524,7 +1553,7 @@ async function runSearch(q) {
     ms.forEach((s, i) => {
       s.ci = ci; s.page = book.starts[ci] + pages[i]; s.k = search.results.length;
       const a = Math.max(0, s.start - 45), b2 = Math.min(text.length, s.end + 70);
-      s.snip = (a > 0 ? '…' : '') + esc(clean(text.slice(a, s.start))) + ' <mark>' + esc(text.slice(s.start, s.end)) + '</mark> ' + esc(clean(text.slice(s.end, b2))) + (b2 < text.length ? '…' : '');
+      s.snip = (a > 0 ? '…' : '') + esc(clean(spacedText(ci, a, s.start))) + ' <mark>' + esc(spacedText(ci, s.start, s.end)) + '</mark> ' + esc(clean(spacedText(ci, s.end, b2))) + (b2 < text.length ? '…' : '');
       search.results.push(s); arr.push(s);
     });
     search.byCh.set(ci, arr);
@@ -1653,8 +1682,8 @@ function renderToc() {
         build(e.children, sub, depth + 1);
       }
       row.addEventListener('click', () => {
-        if (e.page != null) goTo(e.page, { history: true });
-        else if (e.path) goToTarget(e.path, e.hash);
+        if (e.path && (e.page == null || relayoutPending())) goToTarget(e.path, e.hash);
+        else if (e.page != null) goTo(e.page, { history: true });
       });
     }
   };
@@ -1865,7 +1894,7 @@ async function repaginate() {
   const keepBms = bs().bookmarks;
   let ok;
   try { ok = await paginate(); }
-  catch (err) { console.error(err); relayoutPos = null; relayoutRunning = false; busy(null); toast('Could not lay out the pages: ' + err.message, true); return; }
+  catch (err) { console.error(err); relayoutPos = null; relayoutRunning = false; pendingNav = null; busy(null); toast('Could not lay out the pages: ' + err.message, true); return; }
   busy(null);
   if (!ok) return;   // superseded by a newer layout, which returns to the same spot
   relayoutPos = null; relayoutRunning = false;
@@ -1875,6 +1904,7 @@ async function repaginate() {
   layoutView(false); goTo(curPage);
   buildThumbs(); renderToc(); renderBookmarks(); renderHighlights(); updateTocCurrent(); renderInfo();
   if (search.q) runSearch(search.q);
+  if (pendingNav) { const n = pendingNav; pendingNav = null; goToTarget(n.path, n.hash); }
 }
 
 /* ---------------- read mode & full screen ---------------- */
@@ -2478,7 +2508,7 @@ function closeBook() {
   search.token++; search.results = []; search.byCh = new Map(); search.q = ''; search.key = '';
   $('#searchResults').replaceChildren(); $('#searchStatus').textContent = ''; $('#searchInput').value = '';
   navHistory.length = 0; $('#btnBack').disabled = true;
-  book = null; G = null; curPage = 0; relayoutPos = null; relayoutRunning = false; exactNow = null;
+  book = null; G = null; curPage = 0; relayoutPos = null; relayoutRunning = false; pendingNav = null; exactNow = null;
   Object.assign(settings, globalStyle); applyStyles();
   document.body.classList.remove('has-book');
 }

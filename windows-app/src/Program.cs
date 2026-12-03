@@ -21,12 +21,12 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: System.Reflection.AssemblyCompany("Ambrose Tong")]
 [assembly: System.Reflection.AssemblyCopyright("© 2026 Ambrose Tong")]
 [assembly: System.Reflection.AssemblyDescription("EPUB Dude — developed by Ambrose Tong")]
-[assembly: System.Reflection.AssemblyVersion("1.5.3.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.5.3.0")]
+[assembly: System.Reflection.AssemblyVersion("1.5.4.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.5.4.0")]
 
 static class Program
 {
-    public const string Version = "1.5.3";
+    public const string Version = "1.5.4";
     // One window per data folder: a copy started with its own EPUBDUDE_DATA (testing, screenshots) runs on its
     // own and never hands its book to the user's open window.
     static string InstanceSuffix
