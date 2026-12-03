@@ -392,7 +392,7 @@ kbd{font:11px/1 Consolas,monospace;background:var(--input-bg);border:1px solid v
           <div><span>Back after following a link</span><span><kbd>Alt</kbd> <kbd>←</kbd></span></div>
           <div><span>Highlight text</span><span>select text</span></div>
         </div>
-        <footer class="home-foot">EPUB Dude 1.5.2 · Developed by Ambrose Tong · © 2026</footer>
+        <footer class="home-foot">EPUB Dude 1.5.3 · Developed by Ambrose Tong · © 2026</footer>
       </div>
     </div>
   </div>
@@ -912,6 +912,8 @@ ${hl}`;
 .cols img,.cols video,.cols svg,.cols canvas{max-width:100%!important;max-height:${L.CH}px!important;object-fit:contain;break-inside:avoid}
 .cols img{height:auto}
 .cols table,.cols pre,.cols figure,.cols blockquote{max-width:100%}
+/* boxes with a fixed width (e.g. Gutenberg's <div class="figcenter" style="width:550px">) must not be wider than the page */
+.cols div,.cols figure,.cols section,.cols aside,.cols center,.cols blockquote{max-width:100%!important}
 .cols pre{white-space:pre-wrap}
 .cols h1,.cols h2,.cols h3,.cols h4,.cols h5,.cols h6{break-after:avoid;break-inside:avoid}
 .cols tr,.cols figure,.cols li>img{break-inside:avoid}
@@ -971,8 +973,25 @@ async function _layout(ci) {
   const imgs = [...cols.querySelectorAll('img')].filter(i => !i.complete);
   if (imgs.length) await Promise.race([Promise.all(imgs.map(i => new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); }))), sleep(3000)]);
   if (document.fonts.status !== 'loaded') await Promise.race([document.fonts.ready, sleep(3000)]);
+  fitWideTables(ci, cols);
   measured = { ci, cols, gen: layoutGen, book };
   return cols;
+}
+// Tables that can't get narrower than the page (equations, wide data) are scaled down to fit instead of being
+// cut off at the page edge. Done on the chapter itself, so every page, thumbnail and printout gets it too.
+function fitWideTables(ci, cols) {
+  const ch = book.chapters[ci];
+  if (book.fixed || ch.fitGen === layoutGen) return;
+  ch.fitGen = layoutGen;
+  const live = [...cols.querySelectorAll('table')], orig = [...ch.frag.querySelectorAll('table')];
+  if (!live.length || live.length !== orig.length) return;
+  live.forEach((el, i) => { el.style.zoom = ''; orig[i].style.zoom = ''; });
+  void cols.offsetWidth;
+  const widths = live.map(el => Math.max(0, ...[...el.getClientRects()].map(r => r.width)));
+  live.forEach((el, i) => {
+    if (el.parentElement?.closest('table')) return;   // only the outermost table (scaling it scales the inner ones)
+    if (widths[i] > L.CW + 1) { const zf = Math.max(0.4, (L.CW - 2) / widths[i]).toFixed(3); el.style.zoom = zf; orig[i].style.zoom = zf; }
+  });
 }
 const measureOp = (ci, fn) => withMeasurer(async () => fn(await _layout(ci)));
 const pageStride = () => L.CW + L.GAP;
@@ -1041,22 +1060,24 @@ async function paginate() {
   const n = book.chapters.length, starts = [];
   let total = 0, last = performance.now();
   const showAfter = performance.now() + 250;
+  // contents entries are placed while their chapter is laid out anyway (a second pass laid every chapter out again)
+  const tocBy = new Map();
+  for (const e of book.tocFlat) {
+    e.ci = e.path != null ? book.ciByPath.get(e.path) : undefined; e.pi = 0;
+    if (e.ci != null) { if (!tocBy.has(e.ci)) tocBy.set(e.ci, []); tocBy.get(e.ci).push(e); }
+  }
   for (let ci = 0; ci < n; ci++) {
     starts.push(total);
     const pages = book.fixed ? 1 : await measureOp(ci, cols => Math.max(1, Math.round((cols.scrollWidth + L.GAP) / pageStride())));
     if (token !== paginateToken) return false;
     book.chapters[ci].pages = pages; total += pages;
+    for (const e of tocBy.get(ci) || []) e.pi = await locateTarget(ci, e.hash);
+    if (token !== paginateToken) return false;
     const now = performance.now();
-    if (now > showAfter && now - last > 50) { busy('Laying out pages…', (ci + 1) / n); await nextFrame(); last = performance.now(); }
+    if (now > showAfter && now - last > 120) { busy('Laying out pages…', (ci + 1) / n); await nextFrame(); last = performance.now(); }
   }
   book.starts = starts; book.total = total;
-  // table of contents pages
-  for (const e of book.tocFlat) {
-    const ci = e.path != null ? book.ciByPath.get(e.path) : undefined;
-    e.ci = ci;
-    e.page = ci == null ? null : starts[ci] + await locateTarget(ci, e.hash);
-    if (token !== paginateToken) return false;
-  }
+  for (const e of book.tocFlat) e.page = e.ci == null ? null : starts[e.ci] + e.pi;
   await locateHighlights();
   await locateBookmarks();
   if (token !== paginateToken) return false;
@@ -2473,6 +2494,7 @@ async function openBlob(blob, name, path) {
     nb.fileSize = blob.size;
     closeBook();
     book = nb;
+    let lastYield = performance.now();   // let the progress bar paint a few times a second, not after every few sections
     for (let i = 0; i < nb.spine.length; i++) {
       let ch;
       try { ch = await prepareChapter(nb, nb.spine[i], i); }
@@ -2483,7 +2505,7 @@ async function openBlob(blob, name, path) {
         ch = { item: nb.spine[i], index: i, pages: 1, frag: wrap, sheet: new CSSStyleSheet(), vw: 0, vh: 0, text: null };
       }
       nb.chapters.push(ch);
-      if (i % 4 === 3) { busy('Preparing sections…', (i + 1) / nb.spine.length); await nextFrame(); }
+      if (performance.now() - lastYield > 120) { busy('Preparing sections…', (i + 1) / nb.spine.length); await nextFrame(); lastYield = performance.now(); }
     }
     // chapter titles from the table of contents
     const titles = new Map();

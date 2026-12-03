@@ -7,7 +7,7 @@ because they are tied to your identity and your Microsoft account.
 
 | File | What it is |
 |---|---|
-| `EpubDude_1.5.2.0_x64.msix` | The Store package (rebuild it after step 3 — see below) |
+| `EpubDude_1.5.3.0_x64.msix` | The Store package (rebuild it after step 3 — see below) |
 | `identity.json` | Your app's Store identity (placeholders until step 3) |
 | `make_msix.ps1` | Rebuilds the package |
 | `AppxManifest.template.xml` | Package manifest: name, logos, `.epub` file association, full-trust desktop app |
@@ -55,7 +55,7 @@ If it's taken, try e.g. "EPUB Dude Reader" — then also change `DisplayName` in
 **Age ratings:** answer the questionnaire — no violence, no user interaction, no purchases, no data
 sharing → it should come out as 3+ / Everyone.
 
-**Packages:** upload `EpubDude_1.5.2.0_x64.msix`. Device family: **Windows 10/11 Desktop**.
+**Packages:** upload `EpubDude_1.5.3.0_x64.msix`. Device family: **Windows 10/11 Desktop**.
 
 **Store listings → English:** paste from `listing.md` (description, short description, what's new,
 features, search terms, copyright). Upload the six screenshots in order, and the 300 px / 1080 px logos.

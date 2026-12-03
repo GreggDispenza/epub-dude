@@ -10,7 +10,7 @@ $src = $PSScriptRoot
 $dest = Join-Path $env:LOCALAPPDATA 'Programs\EPUB Dude'
 $exe = Join-Path $dest 'EpubDude.exe'
 $cls = 'HKCU:\Software\Classes'
-$version = '1.5.2'
+$version = '1.5.3'
 
 # --- remove the earlier "EPUB Reader" install (same app, old name) ---
 $oldDir = Join-Path $env:LOCALAPPDATA 'Programs\EPUB Reader'
