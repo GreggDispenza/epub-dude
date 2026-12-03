@@ -286,7 +286,14 @@ class MainForm : Form
     {
         pendingFile = file;
         Text = "EPUB Dude";
-        try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+        // All sizes from the .ico next to the program (sharp title bar and taskbar at any DPI); the icon
+        // built into the .exe is the fallback.
+        try
+        {
+            string ico = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "app.ico");
+            Icon = File.Exists(ico) ? new Icon(ico) : Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        }
+        catch { }
         MinimumSize = new Size(700, 460);
         KeyPreview = true;
         List<string> ap = LoadList("appearance.txt");

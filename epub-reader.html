@@ -580,10 +580,13 @@ class Zip {
     let enc = 'utf-8';
     if (u[0] === 0xFF && u[1] === 0xFE) enc = 'utf-16le';
     else if (u[0] === 0xFE && u[1] === 0xFF) enc = 'utf-16be';
+    else if (u[0] === 0x3C && u[1] === 0x00) enc = 'utf-16le';   // "<" as UTF-16 without a byte-order mark
+    else if (u[0] === 0x00 && u[1] === 0x3C) enc = 'utf-16be';
     else if (!(u[0] === 0xEF && u[1] === 0xBB && u[2] === 0xBF)) {
       const head = String.fromCharCode(...u.subarray(0, 1024));
       const m = /<\?xml[^>]*encoding\s*=\s*["']([\w.:-]+)["']/i.exec(head) || /<meta[^>]+charset\s*=\s*["']?([\w.:-]+)/i.exec(head);
       if (m) enc = m[1].toLowerCase();
+      if (/^(utf-?16|ucs-?2)/.test(enc)) enc = 'utf-8';   // declared UTF-16 but readable as ASCII here: the label is wrong
     }
     try { return new TextDecoder(enc).decode(u); } catch { return new TextDecoder().decode(u); }
   }
@@ -1256,9 +1259,20 @@ function nextPage() { const r = rowOf(curPage) + 1; if (r < rowCount()) goTo(pag
 function prevPage(toBottom) { const r = rowOf(curPage) - 1; if (r >= 0) goTo(pagesOfRow(r)[0], { toBottom }); }
 function goBack() { if (!navHistory.length) return; const p = navHistory.pop(); $('#btnBack').disabled = !navHistory.length; goTo(p); }
 
+// the current page, saved at once (closing right after a page turn keeps it); savePosSoon refines it
+function flushPos() {
+  if (!book?.total) return;
+  const st = bs();
+  if (st.page === curPage + 1 && st.pos?.ci != null) return;
+  st.pos = posOf(curPage); st.page = curPage + 1; st.total = book.total;
+  st.progress = book.total > 1 ? curPage / (book.total - 1) : 1; st.lastRead = Date.now(); saveBS();
+}
+addEventListener('pagehide', flushPos);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushPos(); });
 let exactNow = null;   // exact position of the current page, measured with the layout it was read in
 const savePosSoon = debounce(async () => {
   if (!book) return;
+  flushPos();   // save the page straight away, then refine it to the exact spot
   const bk = book, p = curPage, gen = layoutGen, sg = styleGen, pos = await exactPos(p);
   if (book !== bk || curPage !== p || gen !== layoutGen || sg !== styleGen) return;   // things changed meanwhile; a newer save follows
   exactNow = { book: bk, gen, page: p, pos };
@@ -2394,6 +2408,7 @@ function runCommand(name) {
 /* ---------------- opening books ---------------- */
 function closeBook() {
   if (!book) return;
+  flushPos();
   unmountAll(); thumbIO?.disconnect(); thumbMounted.clear();
   measureBox.replaceChildren(); measured = { ci: -1, cols: null, gen: -1, book: null };
   for (const p of book.urls.values()) p.then(u => u && URL.revokeObjectURL(u));

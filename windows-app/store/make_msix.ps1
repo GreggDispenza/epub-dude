@@ -24,7 +24,7 @@ if (-not (Test-Path "$app\EpubDude.exe")) { throw "Build the app first: ..\src\b
 # 1. package layout: the app files (no install scripts — the Store installs it) + logos + manifest
 if (Test-Path $layout) { Remove-Item $layout -Recurse -Force }
 New-Item -ItemType Directory -Force $layout, "$layout\Assets", "$layout\app" | Out-Null
-Copy-Item "$app\EpubDude.exe", "$app\Microsoft.Web.WebView2.Core.dll", "$app\Microsoft.Web.WebView2.WinForms.dll", "$app\WebView2Loader.dll" $layout
+Copy-Item "$app\EpubDude.exe", "$app\Microsoft.Web.WebView2.Core.dll", "$app\Microsoft.Web.WebView2.WinForms.dll", "$app\WebView2Loader.dll", "$app\app.ico" $layout
 Copy-Item "$app\app\*" "$layout\app" -Recurse
 Copy-Item "$here\package-assets\*" "$layout\Assets"
 $manifest = (Get-Content "$here\AppxManifest.template.xml" -Raw).
