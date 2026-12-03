@@ -73,7 +73,7 @@ The Store needs a public web address for the privacy policy. It is already in th
 so once the project is on GitHub, enable **GitHub Pages** (Settings → Pages →
 branch `main`, folder `/docs`). The address will look like
 `https://<your-github-name>.github.io/epub-dude/privacy-policy.html`.
-Before publishing, replace *[your contact email or GitHub issues page]* in the file.
+Its contact link points to the GitHub issues page.
 
 ## 6. Submit
 
