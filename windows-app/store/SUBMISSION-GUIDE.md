@@ -7,8 +7,8 @@ because they are tied to your identity and your Microsoft account.
 
 | File | What it is |
 |---|---|
-| `EpubDude_1.5.5.0_x64.msix` | The Store package (rebuild it after step 3 — see below) |
-| `identity.json` | Your app's Store identity (placeholders until step 3) |
+| `EpubDude_1.5.5.0_x64.msix` | The Store package, built with your Partner Center identity — upload this |
+| `identity.json` | Your app's Store identity from Partner Center (filled in) |
 | `make_msix.ps1` | Rebuilds the package |
 | `AppxManifest.template.xml` | Package manifest: name, logos, `.epub` file association, full-trust desktop app |
 | `listing.md` | All the text for the Store page — copy and paste |
@@ -49,7 +49,7 @@ If it's taken, try e.g. "EPUB Dude Reader" — then also change `DisplayName` in
 
 **Pricing and availability:** Free · all markets · public.
 
-**Properties:** Category **Books & reference**. Privacy policy URL from step 5.
+**Properties:** Category **Books & reference**. Privacy policy URL: https://greggdispenza.github.io/epub-dude/privacy-policy.html
 "Does this product access, collect, or transmit personal information?" → **No**.
 
 **Age ratings:** answer the questionnaire — no violence, no user interaction, no purchases, no data
