@@ -12,13 +12,22 @@ Most EPUB readers show a book as one endless reflowing column. EPUB Dude lays th
 pages that keep their shape when you zoom, the way Acrobat shows a PDF. It adds the tools you'd expect from a
 desktop reader: thumbnails, search, bookmarks, highlights with notes, a library and reading styles.
 
+## Download
+
+**[⬇ Download the latest version for Windows](https://github.com/GreggDispenza/epub-dude/releases/latest)**: unzip it, open the
+**EPUB Dude** folder and double-click **Install.cmd**. No administrator rights needed. Works on Windows 10 and 11.
+
+If Windows shows "Windows protected your PC", click **More info → Run anyway** (the download isn't code-signed yet).
+A Microsoft Store version is on its way.
+
 ## Features
 
 **Reading**
 - Real pages with page numbers; zooming never makes the text reflow
 - Four views: single page, continuous scrolling, two-page spread, two-page scrolling
 - Page thumbnails, a clickable table of contents, back navigation after following links
-- Fixed-layout (pre-paginated) EPUB 3 books, footnotes, images and the book's own fonts
+- Footnotes and endnotes pop up next to the text, so you never lose your place
+- Fixed-layout (pre-paginated) EPUB 3 books, images and the book's own fonts
 
 **Tools**
 - Search the whole book, with every match highlighted, plus match case and whole words
