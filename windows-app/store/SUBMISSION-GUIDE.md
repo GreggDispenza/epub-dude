@@ -80,6 +80,11 @@ Its contact link points to the GitHub issues page.
 Click **Submit for certification**. Certification usually takes 1–3 working days. If it fails, the report
 lists the exact reason; send it to me and we fix it.
 
+**Windows App Certification Kit:** version 1.5.5.0 passed locally on 4 December 2026 (overall PASS, 23 of 24
+tests passed). The one flag is the optional "Blocked executables" test. It notes that the app can open web
+links and Explorer windows, and it matches the word "cmd" in the app's internal names. That test is
+informational and does not block certification.
+
 ## Before you submit — test the package yourself (recommended)
 
 Windows only installs signed packages, so to try the MSIX on your own PC first:
