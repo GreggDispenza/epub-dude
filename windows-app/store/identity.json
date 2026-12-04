@@ -1,7 +1,7 @@
 {
-  "_comment": "Replace these three values with the ones Partner Center shows under: your app > Product management > Product identity. Then run make_msix.ps1 again.",
+  "_comment": "From Partner Center: EPUB Dude > Product management > Product identity. Run make_msix.ps1 after changing anything here.",
   "Name": "AmbroseTong.EPUBDude",
-  "Publisher": "CN=00000000-0000-0000-0000-000000000000",
+  "Publisher": "CN=E84D3621-53AA-411D-BBFA-36001D4829DF",
   "PublisherDisplayName": "Ambrose Tong",
   "Version": "1.5.5.0"
 }
