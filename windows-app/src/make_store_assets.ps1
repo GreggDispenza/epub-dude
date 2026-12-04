@@ -51,5 +51,21 @@ foreach ($t in 16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256) {
 }
 Save-Png (Get-Square 300) $Listing 'store-logo-300.png'
 Save-Png (Get-Square 1080) $Listing 'store-logo-1080.png'
+# 9:16 poster art (Windows 11 uses it as the main Store logo): the icon (which carries the name) on its own black,
+# with a one-line description below
+foreach ($size in @(@(720, 1080), @(1440, 2160))) {
+  $w = $size[0]; $h = $size[1]; $k = $w / 1440
+  $poster = New-Object Drawing.Bitmap $w, $h
+  $g = [Drawing.Graphics]::FromImage($poster); $g.Clear($bg)
+  $g.InterpolationMode = 'HighQualityBicubic'; $g.SmoothingMode = 'HighQuality'; $g.TextRenderingHint = 'AntiAliasGridFit'
+  $ic = [int](1320 * $k); $sq = Get-Square $ic
+  $g.DrawImage($sq, [int](($w - $ic) / 2), [int](300 * $k), $ic, $ic); $sq.Dispose()
+  $fmt = New-Object Drawing.StringFormat; $fmt.Alignment = 'Center'
+  $sub = New-Object Drawing.Font 'Segoe UI', ([single](76 * $k)), ([Drawing.FontStyle]::Regular), ([Drawing.GraphicsUnit]::Pixel)
+  $grey = New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(190, 190, 190))
+  $g.DrawString('E-book reader for Windows', $sub, $grey, (New-Object Drawing.RectangleF 0, ([single](1700 * $k)), $w, ([single](130 * $k))), $fmt)
+  $sub.Dispose(); $grey.Dispose(); $g.Dispose()
+  Save-Png $poster $Listing "store-poster-$w`x$h.png"
+}
 $master.Dispose(); $atlas.Dispose()
 "Store assets -> $Assets`nListing logos -> $Listing"
