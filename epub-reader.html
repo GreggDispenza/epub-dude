@@ -392,7 +392,7 @@ kbd{font:11px/1 Consolas,monospace;background:var(--input-bg);border:1px solid v
           <div><span>Back after following a link</span><span><kbd>Alt</kbd> <kbd>←</kbd></span></div>
           <div><span>Highlight text</span><span>select text</span></div>
         </div>
-        <footer class="home-foot">EPUB Dude 1.5.4 · Developed by Ambrose Tong · © 2026</footer>
+        <footer class="home-foot">EPUB Dude 1.5.5 · Developed by Ambrose Tong · © 2026</footer>
       </div>
     </div>
   </div>
@@ -780,6 +780,8 @@ async function processCss(b, css, basePath, depth = 0) {
   });
   css = css.replace(/@font-face\s*\{[^}]*\}/gi, m => { b.fontFaces.add(m); return ''; });
   css = css.replace(/@charset[^;]*;/gi, '').replace(/@namespace[^;]*;/gi, '');
+  // "dark mode" rules follow the reader's theme, not Windows' (see schemeCss)
+  css = css.replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/gi, (m, s) => `(--ed-scheme-${s.toLowerCase()})`);
   // scope html/body selectors to our wrapper elements
   css = css.replace(/([^{}]+)\{/g, (m, sel) => {
     if (sel.trim().startsWith('@')) return m;
@@ -804,7 +806,8 @@ async function prepareChapter(b, item, index) {
       if (!/stylesheet/.test(rel) || /alternate/.test(rel) || !href || isExternal(href)) continue;
       const p = resolveHref(item.path, href).path;
       if (!b.cssCache.has(p)) b.cssCache.set(p, b.zip.text(p).then(t => processCss(b, t, p)).catch(() => ''));
-      cssParts.push(b.cssCache.get(p));
+      const media = (el.getAttribute('media') || '').trim();
+      cssParts.push(media && !/^all$/i.test(media) ? b.cssCache.get(p).then(c => `@media ${media.replace(/[{}]/g, '')}{${c}}`) : b.cssCache.get(p));
     } else cssParts.push(processCss(b, el.textContent || '', item.path));
   }
   const htmlEl = doc.documentElement;
@@ -827,9 +830,9 @@ async function prepareChapter(b, item, index) {
   wrap.appendChild(wb);
   await sanitize(wrap, item.path, b);
   ch.frag = wrap;
-  const css = (await Promise.all(cssParts)).join('\n');
+  ch.css = (await Promise.all(cssParts)).join('\n');
   ch.sheet = new CSSStyleSheet();
-  try { ch.sheet.replaceSync(css); } catch (e) { console.warn('CSS error in', item.path, e); }
+  setChapterSheet(ch, settings.theme === 'dark');
   return ch;
 }
 async function sanitize(root, basePath, b) {
@@ -871,6 +874,14 @@ async function sanitize(root, basePath, b) {
 }
 
 /* ---------------- layout & styles ---------------- */
+// A book's (prefers-color-scheme) rules become conditions that are always true or always false, so its
+// night-mode tweaks (inverted line art, light text) apply only when the reader itself is dark.
+const schemeCss = (css, dark) => css.replace(/\(--ed-scheme-(dark|light)\)/g, (m, s) => (s === 'dark') === dark ? '(min-width:0px)' : '((min-width:1px) and (max-width:0px))');
+function setChapterSheet(ch, dark, sheet = ch.sheet) {
+  try { sheet.replaceSync(schemeCss(ch.css, dark)); } catch (e) { console.warn('CSS error in', ch.item.path, e); }
+  if (sheet === ch.sheet) ch.dark = dark;
+  return sheet;
+}
 let L = {};
 let layoutGen = 0;
 const globalSheet = new CSSStyleSheet();
@@ -928,6 +939,8 @@ let styleGen = 0;   // bumps whenever the page look changes (a measurement taken
 function applyStyles() {
   styleGen++;
   globalSheet.replaceSync(globalCss());
+  const dark = settings.theme === 'dark';
+  if (book && !book.fixed) for (const ch of book.chapters) if (ch.css != null && ch.dark !== dark) setChapterSheet(ch, dark);
   document.documentElement.style.fontSize = (book?.fixed ? 16 : settings.fontSize) + 'px'; // so publisher "rem" sizes follow the text size
   document.body.style.setProperty('--page-bg', book?.fixed ? '#fff' : theme().bg);
 }
@@ -2357,7 +2370,8 @@ async function printPages(a, b, white) {
     for (let p = a; p <= b; p++) {
       const { ci, pi } = locate(p);
       const dom = buildPageDom(ci, pi, { folio: true, page: p });
-      dom.root.adoptedStyleSheets = [sheet, book.chapters[ci].sheet];
+      const cs = book.chapters[ci];
+      dom.root.adoptedStyleSheets = [sheet, white && cs.dark ? (cs.printSheet ||= setChapterSheet(cs, false, new CSSStyleSheet())) : cs.sheet];
       const d = document.createElement('div'); d.className = 'print-page'; d.append(dom.host); root.append(d);
       if ((p - a) % 15 === 14) { busy(`Preparing pages for printing… ${p - a + 1} of ${count}`, (p - a + 1) / count); await nextFrame(); }
     }
