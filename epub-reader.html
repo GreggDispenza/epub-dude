@@ -271,6 +271,11 @@ kbd{font:11px/1 Consolas,monospace;background:var(--input-bg);border:1px solid v
 #notePop .np-foot{display:flex;justify-content:flex-end;padding:4px 8px 6px;border-top:1px solid rgba(128,128,128,.25)}
 #notePop .np-foot button{font:12px "Segoe UI",system-ui,sans-serif;color:inherit;opacity:.8;background:none;border:0;padding:4px 8px;border-radius:4px;cursor:pointer}
 #notePop .np-foot button:hover{opacity:1;background:rgba(128,128,128,.18)}
+/* screen readers: read this, but don't show it */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);border:0}
+.rcard:focus{outline:none}
+.rcard:focus-visible .rcover{outline:3px solid var(--accent);outline-offset:3px}
+.rcard:focus-within .rx,.rcard:focus-within .rmore{opacity:1}
 
 /* busy / toast / drop */
 #busy{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.18)}
@@ -353,7 +358,7 @@ kbd{font:11px/1 Consolas,monospace;background:var(--input-bg);border:1px solid v
       <section class="panel" data-panel="info"><header>Document properties</header><div id="infoBox" class="scroll"></div></section>
       <div id="sbResize" title="Drag to resize"></div>
     </aside>
-    <section id="viewer" tabindex="0" aria-label="Document"><div id="spacer"></div></section>
+    <section id="viewer" tabindex="0" aria-label="Document"><div id="srPage" class="sr-only" role="document" aria-label="Page text"></div><div id="spacer"></div></section>
 
     <div id="home">
       <div class="home-inner">
@@ -403,13 +408,13 @@ kbd{font:11px/1 Consolas,monospace;background:var(--input-bg);border:1px solid v
           <div><span>Back after following a link</span><span><kbd>Alt</kbd> <kbd>←</kbd></span></div>
           <div><span>Highlight text</span><span>select text</span></div>
         </div>
-        <footer class="home-foot">EPUB Dude 1.5.6 · Developed by Ambrose Tong · © 2026</footer>
+        <footer class="home-foot">EPUB Dude 1.5.7 · Developed by Ambrose Tong · © 2026</footer>
       </div>
     </div>
   </div>
 </div>
 
-<div id="popText" class="popover" hidden>
+<div id="popText" class="popover" role="dialog" aria-label="Text and page settings" hidden>
   <div class="psec" style="margin-top:0">Styles</div>
   <div class="presets" id="presetList"></div>
   <div><button class="linkbtn" id="presetSave">+ Save current settings as a style…</button></div>
@@ -441,6 +446,7 @@ kbd{font:11px/1 Consolas,monospace;background:var(--input-bg);border:1px solid v
 <button id="readExit">Exit read mode (Esc)</button>
 <div id="busy" hidden><div class="box"><div id="busyText">Working…</div><div class="bar"><i id="busyBar"></i></div></div></div>
 <div id="toast" hidden></div>
+<div id="srStatus" class="sr-only" role="status" aria-live="polite"></div>
 <div id="drop" hidden>Drop an .epub file to open it</div>
 <input type="file" id="fileInput" accept=".epub,application/epub+zip" hidden>
 
@@ -1303,6 +1309,7 @@ function positionPage(pg) {
 function mountPage(p) {
   const { ci, pi } = locate(p);
   const el = document.createElement('div'); el.className = 'page'; el.dataset.page = p;
+  el.setAttribute('aria-hidden', 'true');   // each page holds its whole chapter; screen readers get #srPage instead
   const dom = buildPageDom(ci, pi, { folio: true, page: p });
   el.append(dom.host); spacer.append(el);
   const pg = { p, ci, pi, el, ...dom, ranges: [] };
@@ -1325,7 +1332,52 @@ function renderVisible() {
   for (const [p, pg] of mounted) if (!ws.has(p)) { unmountPage(pg); mounted.delete(p); }
   for (const p of want) if (!mounted.has(p)) mounted.set(p, mountPage(p));
   updateCurrent();
+  srPageSoon();
 }
+// Screen readers: the text of the page(s) on screen, as paragraphs and headings, and "Page 5 of 120" on each turn.
+function chapterBlocks(ci) {
+  const ch = book.chapters[ci];
+  if (ch.blocks) return ch.blocks;
+  const out = [], w = document.createTreeWalker(ch.frag, NodeFilter.SHOW_TEXT);
+  let pos = 0, prev, n;
+  while ((n = w.nextNode())) {
+    let b = n.parentElement;
+    while (b && b !== ch.frag && !BLOCK_TAGS.test(b.localName)) b = b.parentElement;
+    if (n.data.length && b !== prev) { out.push({ pos, tag: b && b !== ch.frag ? b.localName : 'p' }); prev = b; }
+    pos += n.data.length;
+  }
+  return ch.blocks = out;
+}
+let srKey = '';
+async function updateSrPage() {
+  const box = $('#srPage');
+  if (!book || !book.total) { box.replaceChildren(); srKey = ''; return; }
+  if (relayoutPending()) { srPageSoon(); return; }
+  const ps = pagesOfRow(rowOf(curPage)), key = `${layoutGen}:${styleGen}:${ps.join(',')}`;
+  if (key === srKey) return;
+  srKey = key;
+  const out = [];
+  for (const p of ps) {
+    const { ci, pi } = locate(p), t = chapterText(ci);
+    const a = await firstOffsetOfPage(ci, pi);
+    const b = pi + 1 < book.chapters[ci].pages ? await firstOffsetOfPage(ci, pi + 1) : t.length;
+    if (srKey !== key) return;   // the reader moved on meanwhile
+    const blocks = chapterBlocks(ci);
+    for (let k = 0; k < blocks.length; k++) {
+      const s = Math.max(a, blocks[k].pos), e = Math.min(b, k + 1 < blocks.length ? blocks[k + 1].pos : t.length);
+      if (s >= e) continue;
+      const txt = t.slice(s, e).replace(/\s+/g, ' ').trim();
+      if (!txt) continue;
+      const h = /^h([1-6])$/.exec(blocks[k].tag);
+      const el = document.createElement(h && s === blocks[k].pos ? 'h' + h[1] : 'p');
+      el.textContent = txt; out.push(el);
+    }
+  }
+  box.replaceChildren(...out);
+  box.setAttribute('aria-label', ps.length > 1 ? `Pages ${ps[0] + 1} and ${ps[ps.length - 1] + 1}` : `Page ${ps[0] + 1}`);
+  $('#srStatus').textContent = `Page ${curPage + 1} of ${book.total}`;
+}
+const srPageSoon = debounce(() => updateSrPage().catch(() => { srKey = ''; }), 300);
 function updateCurrent() {
   let ps;
   if (settings.continuous) {
@@ -1390,6 +1442,7 @@ function onPageChanged() {
   const sec = currentSection(curPage);
   $('#docTitle').innerHTML = esc(book.meta.title) + (sec ? `<small>${esc(sec)}</small>` : '');
   if (!opening) savePosSoon(book);
+  srPageSoon();
 }
 function currentSection(p) {
   let best = null;
@@ -1927,7 +1980,9 @@ $('#btnText').addEventListener('click', e => {
   syncTextUI(); pop.hidden = false;
   const r = e.currentTarget.getBoundingClientRect();
   pop.style.top = (r.bottom + 6) + 'px'; pop.style.left = clamp(r.right - pop.offsetWidth, 8, innerWidth - pop.offsetWidth - 8) + 'px';
+  if (e.detail === 0) pop.querySelector('button,select,input')?.focus();   // opened from the keyboard: move into it
 });
+$('#btnText').setAttribute('aria-haspopup', 'dialog');
 document.addEventListener('pointerdown', e => { const pop = $('#popText'); if (!pop.hidden && !pop.contains(e.target) && !$('#btnText').contains(e.target)) pop.hidden = true; });
 const repaginateSoon = debounce(() => repaginate(), 200);
 // apply style values: to this book only (if it has its own style) or globally
@@ -2083,7 +2138,7 @@ document.addEventListener('keydown', e => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
   if (mod && k.toLowerCase() === 'o') { e.preventDefault(); openDialog(); return; }
   if (k === 'Escape') {
-    if (!$('#popText').hidden) { $('#popText').hidden = true; return; }
+    if (!$('#popText').hidden) { $('#popText').hidden = true; if ($('#popText').contains(document.activeElement)) $('#btnText').focus(); return; }
     if (noteCtx) { hideNotePop(); return; }
     if (!$('#selPop').hidden) { hideSelPop(); return; }
     if (document.body.classList.contains('readmode') && !document.fullscreenElement) { setReadMode(false); return; }
@@ -2142,6 +2197,7 @@ addEventListener('drop', e => {
 let toastTimer;
 function toast(msg, err) {
   const t = $('#toast'); t.textContent = msg; t.classList.toggle('err', !!err); t.hidden = false;
+  $('#srStatus').textContent = msg;   // read out by screen readers
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, err ? 5000 : 2200);
 }
 
@@ -2259,33 +2315,63 @@ function bookMenu(x, y, info) { // info: {key, title, open(), path?, recentKey?}
   if (info.recentKey) items.push('-', { label: 'Remove from Recent', action: async () => { await idb.del(info.recentKey); renderHome(); } });
   showMenu(x, y, items);
 }
+// a book card works from the keyboard too: Tab to it, Enter or Space opens it, the Menu key / Shift+F10 shows its menu
+function cardKeys(card, label, open) {
+  card.tabIndex = 0; card.setAttribute('role', 'button'); card.setAttribute('aria-label', label);
+  card.addEventListener('keydown', e => { if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } });
+}
 function attachBookMenu(card, info) {
   const more = document.createElement('button'); more.className = 'rmore'; more.textContent = '⋯'; more.title = 'More (collections, mark finished…)';
+  more.setAttribute('aria-label', `More options for ${info.title || 'this book'}`); more.setAttribute('aria-haspopup', 'menu');
   more.addEventListener('click', e => { e.stopPropagation(); const r = more.getBoundingClientRect(); bookMenu(r.left, r.bottom + 4, info); });
   card.querySelector('.rcover').append(more);
   if (info.key && isFinished(bookData(info.key))) card.querySelector('.rcover').insertAdjacentHTML('beforeend', '<span class="rbadge">Finished</span>');
-  card.addEventListener('contextmenu', e => { e.preventDefault(); bookMenu(e.clientX, e.clientY, info); });
+  card.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    if (!e.clientX && !e.clientY) { const r = card.getBoundingClientRect(); bookMenu(r.left + 12, r.top + 40, info); }   // from the keyboard
+    else bookMenu(e.clientX, e.clientY, info);
+  });
 }
 /* generic context menu */
-function closeMenu() { $('#ctxMenu')?.remove(); }
+let menuOpener = null;
+function closeMenu(refocus) {
+  const m = $('#ctxMenu'); if (!m) return;
+  m.remove();
+  if (refocus && menuOpener?.isConnected) menuOpener.focus();
+  menuOpener = null;
+}
 function showMenu(x, y, items) {
   closeMenu();
-  const m = document.createElement('div'); m.id = 'ctxMenu';
+  menuOpener = document.activeElement;
+  const m = document.createElement('div'); m.id = 'ctxMenu'; m.setAttribute('role', 'menu');
   for (const it of items) {
     if (it === '-') { m.insertAdjacentHTML('beforeend', '<div class="msep"></div>'); continue; }
     if (it.head) { m.insertAdjacentHTML('beforeend', `<div class="mhead">${esc(it.head)}</div>`); continue; }
-    const b = document.createElement('button'); b.className = 'mi'; b.disabled = !!it.disabled;
-    b.innerHTML = `<span class="mchk">${it.checked ? '✓' : ''}</span><span>${esc(it.label)}</span>`;
-    b.addEventListener('click', () => { closeMenu(); it.action?.(); });
+    const b = document.createElement('button'); b.className = 'mi'; b.disabled = !!it.disabled; b.tabIndex = -1;
+    if ('checked' in it) { b.setAttribute('role', 'menuitemcheckbox'); b.setAttribute('aria-checked', String(!!it.checked)); } else b.setAttribute('role', 'menuitem');
+    b.innerHTML = `<span class="mchk" aria-hidden="true">${it.checked ? '✓' : ''}</span><span>${esc(it.label)}</span>`;
+    b.addEventListener('click', () => { closeMenu(true); it.action?.(); });
     m.append(b);
   }
   document.body.append(m);
   m.style.left = clamp(x, 6, innerWidth - m.offsetWidth - 6) + 'px';
   m.style.top = clamp(y, 6, innerHeight - m.offsetHeight - 6) + 'px';
+  // keyboard: arrows move, Home/End jump, Escape closes and goes back to where you were, Tab leaves
+  const live = () => [...m.querySelectorAll('.mi:not(:disabled)')];
+  m.addEventListener('keydown', e => {
+    const list = live(), i = list.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length]?.focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length]?.focus(); }
+    else if (e.key === 'Home') { e.preventDefault(); list[0]?.focus(); }
+    else if (e.key === 'End') { e.preventDefault(); list[list.length - 1]?.focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(true); }
+    else if (e.key === 'Tab') closeMenu(false);
+  });
+  live()[0]?.focus();
 }
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#ctxMenu')) closeMenu(); }, true);
-addEventListener('blur', closeMenu);
-$('#home').addEventListener('scroll', closeMenu);
+addEventListener('blur', () => closeMenu());
+$('#home').addEventListener('scroll', () => closeMenu());
 
 const ago = t => { if (!t) return ''; const s = (Date.now() - t) / 1000; if (s < 90) return 'just now'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' h ago'; const d = Math.round(s / 86400); return d === 1 ? 'yesterday' : d + ' days ago'; };
 function openRecent(r) {
@@ -2324,6 +2410,8 @@ async function renderRecent() {
     d.title = r.path || r.name;
     d.innerHTML = `<div class="rcover">${r.cover ? `<img src="${r.cover}" alt="">` : esc(r.title)}</div><div class="rtitle">${esc(r.title)}</div><div class="rauthor">${esc(r.author || r.name)}</div><div class="rprog"><i style="width:${(prog * 100).toFixed(1)}%"></i></div><button class="rx" title="Remove from Recent">${icon('close', 14)}</button>`;
     d.addEventListener('click', () => openRecent(r));
+    cardKeys(d, `${r.title}${r.author ? ', ' + r.author : ''}, ${Math.round(prog * 100)}% read`, () => openRecent(r));
+    d.querySelector('.rx').setAttribute('aria-label', `Remove ${r.title} from Recent`);
     d.querySelector('.rx').addEventListener('click', async ev => { ev.stopPropagation(); await idb.del(r.key); renderHome(); });
     attachBookMenu(d, { key: r.key, title: r.title, open: () => openRecent(r), path: r.path, recentKey: r.key });
     grid.append(d);
@@ -2376,6 +2464,7 @@ function renderLibrary() {
     d.innerHTML = `<div class="rcover">${meta?.cover ? `<img src="${meta.cover}" alt="">` : esc(title)}</div><div class="rtitle">${esc(title)}</div><div class="rauthor">${esc(meta?.author || b.name)}</div>${prog ? `<div class="rprog"><i style="width:${(prog * 100).toFixed(1)}%"></i></div>` : ''}`;
     const open = () => { if (meta?.key && book?.key === meta.key) showHome(false); else host({ type: 'openPath', path: b.path }); };
     d.addEventListener('click', open);
+    cardKeys(d, `${title}${meta?.author ? ', ' + meta.author : ''}${prog ? `, ${Math.round(prog * 100)}% read` : ''}`, open);
     attachBookMenu(d, { key: meta?.key, title, open, path: b.path });
     frag.append(d);
   }
@@ -2557,12 +2646,16 @@ function showPanel(name) { settings.sidebar = true; settings.panel = name; saveS
 function showShortcuts() {
   if ($('#keysDlg')) return;
   const dlg = document.createElement('div'); dlg.id = 'keysDlg';
+  dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-label', 'Keyboard shortcuts');
   dlg.innerHTML = '<div class="box"><h3>Keyboard shortcuts</h3></div>';
   dlg.querySelector('.box').append($('.home-inner .keys').cloneNode(true));
   dlg.querySelector('.box').insertAdjacentHTML('beforeend', '<div class="pfoot"><button class="primary">Close</button></div>');
-  const close = () => dlg.remove();
+  const back = document.activeElement;
+  const close = () => { dlg.remove(); if (back?.isConnected) back.focus(); };
   dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('.primary')) close(); });
+  dlg.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === 'Tab') { e.preventDefault(); dlg.querySelector('.primary').focus(); } });
   document.body.append(dlg);
+  dlg.querySelector('.primary').focus();
 }
 function showAbout(info = {}) {
   if ($('#aboutDlg')) return;

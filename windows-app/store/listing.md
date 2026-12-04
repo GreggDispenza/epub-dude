@@ -26,9 +26,11 @@ A PDF-style e-book reader for Windows. EPUB Dude shows your .epub books as real 
 
 ## What's new in this version
 
-Leave blank for the first submission (1.5.5.0). For the 1.5.6.0 update:
+Leave blank for the first submission (1.5.5.0). For the next update (1.5.7.0):
 
-Footnotes and endnotes now open in a pop-up right next to the reference, so you can read a note without losing your place. Use "Go to note" to jump to the notes page as before. Also: a book's dark-mode artwork now follows EPUB Dude's own theme.
+Footnotes and endnotes now open in a pop-up right next to the reference, so you can read a note without losing your place.
+
+Better screen reader support: Narrator and other screen readers now read exactly the page on screen, announce each page turn, and recognise chapter headings. Book cards, menus and dialogs all work from the keyboard.
 
 ## Product features (one per box, ≤ 200 characters each)
 
