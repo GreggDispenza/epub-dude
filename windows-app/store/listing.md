@@ -10,7 +10,7 @@
 
 ## Description (Store page main text)
 
-EPUB Dude is an e-book reader for Windows that lays out every book as real pages, the way a PDF reader does. Your page numbers stay put, zoom doesn't reflow the text, and the controls are the ones you already know from Acrobat.
+EPUB Dude is an e-book reader for Windows that lays out every book as real pages, the way a PDF reader does. Your page numbers stay put, zoom doesn't reflow the text, and the controls will feel familiar.
 
 **Read the way you like**
 • Four views: single page, continuous scrolling, two-page spread, and two-page scrolling
@@ -47,7 +47,7 @@ EPUB Dude opens standard, DRM-free EPUB 2 and EPUB 3 books, including fixed-layo
 
 ## Short description (≤ 1000 characters)
 
-An Acrobat-style e-book reader for Windows. EPUB Dude shows your .epub books as real pages with thumbnails, two-page view, search, bookmarks, highlights, collections and reading styles — with no account, no ads and no tracking.
+A PDF-style e-book reader for Windows. EPUB Dude shows your .epub books as real pages with thumbnails, two-page view, search, bookmarks, highlights, collections and reading styles — with no account, no ads and no tracking.
 
 ## What's new in this version
 
@@ -81,7 +81,7 @@ No violence, sexual content, gambling, user-to-user communication, purchases, lo
 
 ## Privacy
 
-**Privacy policy URL:** (host privacy-policy.html and paste its address here — see SUBMISSION-GUIDE.md)
+**Privacy policy URL:** https://greggdispenza.github.io/epub-dude/privacy-policy.html
 **Does the app access, collect or transmit personal information?** No.
 
 ## Store images

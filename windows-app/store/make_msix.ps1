@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $app = Join-Path (Split-Path $here -Parent) 'EPUB Dude'
 $layout = Join-Path $here 'layout'
-$id = Get-Content (Join-Path $here 'identity.json') -Raw | ConvertFrom-Json
+$id = Get-Content (Join-Path $here 'identity.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 
 function Find-Tool($name) {
   if ($Tools -and (Test-Path (Join-Path $Tools $name))) { return (Join-Path $Tools $name) }
@@ -27,7 +27,7 @@ New-Item -ItemType Directory -Force $layout, "$layout\Assets", "$layout\app" | O
 Copy-Item "$app\EpubDude.exe", "$app\Microsoft.Web.WebView2.Core.dll", "$app\Microsoft.Web.WebView2.WinForms.dll", "$app\WebView2Loader.dll", "$app\app.ico" $layout
 Copy-Item "$app\app\*" "$layout\app" -Recurse
 Copy-Item "$here\package-assets\*" "$layout\Assets"
-$manifest = (Get-Content "$here\AppxManifest.template.xml" -Raw).
+$manifest = (Get-Content "$here\AppxManifest.template.xml" -Raw -Encoding UTF8).
   Replace('{{Name}}', $id.Name).Replace('{{Publisher}}', $id.Publisher).
   Replace('{{PublisherDisplayName}}', $id.PublisherDisplayName).Replace('{{Version}}', $id.Version)
 [IO.File]::WriteAllText("$layout\AppxManifest.xml", $manifest, (New-Object Text.UTF8Encoding $false))

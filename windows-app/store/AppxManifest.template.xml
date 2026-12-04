@@ -12,7 +12,7 @@
     <DisplayName>EPUB Dude</DisplayName>
     <PublisherDisplayName>{{PublisherDisplayName}}</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
-    <Description>An Acrobat-style reader for .epub books, developed by Ambrose Tong.</Description>
+    <Description>A page-by-page reader for .epub books, developed by Ambrose Tong.</Description>
   </Properties>
 
   <Dependencies>
