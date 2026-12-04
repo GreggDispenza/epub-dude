@@ -260,6 +260,17 @@ kbd{font:11px/1 Consolas,monospace;background:var(--input-bg);border:1px solid v
 #selPop .sw{width:22px;height:22px;border-radius:50%;border:2px solid var(--pop-bg);box-shadow:0 0 0 1px var(--ui-border);cursor:pointer;margin:0 2px}
 #selPop .tb{height:28px;font-size:12px;gap:4px}
 #selPop .div{width:1px;height:20px;background:var(--ui-border);margin:0 3px}
+#notePop{position:fixed;z-index:46;display:flex;flex-direction:column;border:1px solid var(--ui-border);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.3);overflow:hidden}
+#notePop[hidden]{display:none}
+#notePop .np-body{overflow:auto;padding:14px 18px 10px;line-height:1.5;text-align:start;hyphens:auto;overflow-wrap:break-word}
+#notePop .np-body *{position:static!important;float:none!important;max-width:100%!important;margin-left:0!important;margin-right:0!important;text-indent:0!important}
+#notePop .np-body p,#notePop .np-body li,#notePop .np-body div{margin-top:0;margin-bottom:.5em}
+#notePop .np-body ol,#notePop .np-body ul{padding-left:0!important;list-style:none}
+#notePop .np-body img{height:auto}
+#notePop .np-body a{color:inherit;text-decoration:underline;cursor:pointer}
+#notePop .np-foot{display:flex;justify-content:flex-end;padding:4px 8px 6px;border-top:1px solid rgba(128,128,128,.25)}
+#notePop .np-foot button{font:12px "Segoe UI",system-ui,sans-serif;color:inherit;opacity:.8;background:none;border:0;padding:4px 8px;border-radius:4px;cursor:pointer}
+#notePop .np-foot button:hover{opacity:1;background:rgba(128,128,128,.18)}
 
 /* busy / toast / drop */
 #busy{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.18)}
@@ -392,7 +403,7 @@ kbd{font:11px/1 Consolas,monospace;background:var(--input-bg);border:1px solid v
           <div><span>Back after following a link</span><span><kbd>Alt</kbd> <kbd>←</kbd></span></div>
           <div><span>Highlight text</span><span>select text</span></div>
         </div>
-        <footer class="home-foot">EPUB Dude 1.5.5 · Developed by Ambrose Tong · © 2026</footer>
+        <footer class="home-foot">EPUB Dude 1.5.6 · Developed by Ambrose Tong · © 2026</footer>
       </div>
     </div>
   </div>
@@ -425,6 +436,7 @@ kbd{font:11px/1 Consolas,monospace;background:var(--input-bg);border:1px solid v
   <button class="tb" id="selCopy" data-icon="copy" title="Copy"></button>
   <button class="tb" id="selFind" data-icon="search" title="Find in book"></button>
 </div>
+<div id="notePop" role="dialog" aria-label="Note" hidden><div class="np-body"></div><div class="np-foot"><button id="noteGo">Go to note</button></div></div>
 
 <button id="readExit">Exit read mode (Esc)</button>
 <div id="busy" hidden><div class="box"><div id="busyText">Working…</div><div class="bar"><i id="busyBar"></i></div></div></div>
@@ -1330,6 +1342,7 @@ function updateCurrent() {
 }
 function goTo(p, { history = false, toBottom = false } = {}) {
   if (!book) return;
+  hideNotePop();
   p = clamp(p | 0, 0, book.total - 1);
   if (history && p !== curPage) { navHistory.push(curPage); $('#btnBack').disabled = false; }
   curPage = p;
@@ -1387,7 +1400,7 @@ function currentSection(p) {
 /* scrolling, wheel, resize */
 let rafPending = false;
 viewer.addEventListener('scroll', () => {
-  hideSelPop();
+  hideSelPop(); hideNotePop();
   if (rafPending) return; rafPending = true;
   requestAnimationFrame(() => { rafPending = false; renderVisible(); });
 });
@@ -1466,12 +1479,105 @@ function onContentClick(e) {
   const a = e.composedPath().find(n => n.nodeType === 1 && n.localName === 'a');
   if (!a) return;
   const t = a.getAttribute('data-target');
-  if (t != null) { e.preventDefault(); const i = t.indexOf('#'); goToTarget(t.slice(0, i), t.slice(i + 1)); return; }
+  if (t != null) {
+    e.preventDefault();
+    const i = t.indexOf('#'), path = t.slice(0, i), hash = t.slice(i + 1);
+    if (!showNotePop(a, path, hash)) goToTarget(path, hash);
+    return;
+  }
   const href = a.getAttribute('href') || a.getAttributeNS(XLINK, 'href');
   if (!href) return;
   e.preventDefault();
   if (/^(https?|mailto):/i.test(href)) window.open(href, '_blank', 'noopener');
 }
+/* footnotes and endnotes open in a pop-up next to the reference, like other e-readers; "Go to note" still jumps */
+const etype = el => ((el.getAttributeNS && el.getAttributeNS(OPS, 'type')) || el.getAttribute('epub:type') || '').toLowerCase();
+const NOTE_TYPE = /\b(footnote|endnote|rearnote|note)\b/, NOTE_ROLE = /^doc-(footnote|endnote)$/;
+const isNoteEl = n => NOTE_TYPE.test(etype(n)) || NOTE_ROLE.test(n.getAttribute('role') || '') || n.localName === 'aside' ||
+  /\b(footnote|fnote|endnote)\b/i.test(n.getAttribute('class') || '');
+// the element holding the note a link points to, or null if the target doesn't look like a note
+function noteBody(ci, hash, a) {
+  if (!hash) return null;
+  const root = book.chapters[ci]?.frag; if (!root) return null;
+  const target = root.querySelector(`[id="${CSS.escape(hash)}"]`) || root.querySelector(`a[name="${CSS.escape(hash)}"]`);
+  if (!target || /^h[1-6]$/.test(target.localName)) return null;
+  for (let n = target; n && n !== root && !n.classList.contains('epub-body'); n = n.parentElement) if (isNoteEl(n)) return n;
+  // no note markup (older books): only a short reference label counts, e.g. "1", "[12]", "*", "†"
+  const label = (a.textContent || '').trim();
+  const looksLikeRef = label.length <= 7 && /^[[(]?[\p{L}\p{N}*†‡§¶]{1,5}[\])]?\.?$/u.test(label) &&
+    (a.closest('sup') || a.querySelector('sup') || /note|fn/i.test((a.getAttribute('class') || '') + ' ' + (a.id || '') + ' ' + hash) ||
+     NOTE_TYPE.test(etype(a)) || a.getAttribute('role') === 'doc-noteref');
+  if (!looksLikeRef) return null;
+  let el = target;
+  while (el && el !== root && !/^(p|div|li|dd|blockquote|td|aside|footer)$/.test(el.localName)) el = el.parentElement;
+  if (!el || el === root || el.classList.contains('epub-body')) return null;
+  // an empty anchor on its own line with the note in the paragraph(s) after it (common in Gutenberg books)
+  if (el.textContent.trim().length < 8 && !el.querySelector('img,svg')) {
+    const wrap = document.createElement('div');
+    let n = el.nextElementSibling, cls = n?.getAttribute('class') || '';
+    for (let k = 0; n && k < 6; k++, n = n.nextElementSibling) {
+      if (/^h[1-6]$/.test(n.localName) || (k && (n.querySelector('[id]') || n.hasAttribute('id') || (n.getAttribute('class') || '') !== cls))) break;
+      wrap.append(n.cloneNode(true));
+      if (wrap.textContent.length > 4000) break;
+    }
+    return wrap.textContent.trim() ? wrap : null;
+  }
+  return el;
+}
+let noteCtx = null;
+function showNotePop(a, path, hash) {
+  if (book.fixed) return false;
+  const ci = book.ciByPath.get(path); if (ci == null) return false;
+  const isRef = NOTE_TYPE.test(etype(a)) || a.getAttribute('role') === 'doc-noteref';
+  const src = noteBody(ci, hash, a);
+  if (!src || (!isRef && !NOTE_TYPE.test(etype(src)) && src.textContent.length > 4000)) return false;
+  const clone = src.cloneNode(true);
+  // drop the "back to text" links; a link back to this very reference keeps its label (e.g. "[1]") as plain text
+  const back = new Set([a.id, a.parentElement?.id].filter(Boolean));
+  for (const l of [...clone.querySelectorAll('a')]) {
+    const tg = l.getAttribute('data-target') || '', h = tg.slice(tg.indexOf('#') + 1);
+    if (/backlink/.test(etype(l)) || l.getAttribute('role') === 'doc-backlink') l.remove();
+    else if (h && back.has(h)) {
+      // keep a number label like "[1]", drop words like "return" / "back" / "↩"
+      if (/^[[(]?[\p{N}*†‡§¶\p{L}]{1,4}[\])]?\.?$/u.test(l.textContent.trim()) && !/^(back|return|top|up)$/i.test(l.textContent.trim())) l.replaceWith(...l.childNodes);
+      else l.remove();
+    }
+  }
+  // tidy what a removed link leaves behind, e.g. "1 ( )"
+  clone.normalize();
+  for (const tn of [...clone.querySelectorAll('*')].flatMap(e => [...e.childNodes]).filter(x => x.nodeType === 3)) tn.data = tn.data.replace(/\(\s*\)|\[\s*\]/g, '');
+  for (const el of [clone, ...clone.querySelectorAll('[id]')]) el.removeAttribute('id');
+  if (!clone.textContent.trim() && !clone.querySelector('img,svg')) return false;
+  const pop = $('#notePop'), body = pop.querySelector('.np-body'), t = theme();
+  body.replaceChildren(clone);
+  pop.style.background = t.bg; pop.style.color = t.fg;
+  body.style.fontFamily = FONTS[settings.font]?.css || 'Georgia,"Times New Roman",serif';
+  body.style.fontSize = clamp(settings.fontSize - 1, 13, 22) + 'px';
+  noteCtx = { path, hash };
+  pop.hidden = false;
+  const w = Math.min(480, innerWidth - 24); pop.style.width = w + 'px';
+  const rc = a.getBoundingClientRect(), below = innerHeight - rc.bottom - 16, above = rc.top - 16;
+  const maxH = Math.max(120, Math.min(innerHeight * 0.5, Math.max(below, above)));
+  body.style.maxHeight = (maxH - 40) + 'px';
+  const h = pop.offsetHeight;
+  pop.style.left = clamp(rc.left + rc.width / 2 - w / 2, 12, innerWidth - w - 12) + 'px';
+  pop.style.top = clamp(below >= h || below >= above ? rc.bottom + 8 : rc.top - h - 8, 8, innerHeight - h - 8) + 'px';
+  body.scrollTop = 0;
+  $('#noteGo').focus({ preventScroll: true });
+  return true;
+}
+function hideNotePop() { if (noteCtx) { $('#notePop').hidden = true; $('#notePop .np-body').replaceChildren(); noteCtx = null; } }
+$('#noteGo').addEventListener('click', () => { const n = noteCtx; hideNotePop(); if (n) goToTarget(n.path, n.hash); });
+$('#notePop .np-body').addEventListener('click', e => {
+  const l = e.target.closest('a'); if (!l) return;
+  e.preventDefault();
+  const tg = l.getAttribute('data-target'), href = l.getAttribute('href') || '';
+  if (tg != null) { const i = tg.indexOf('#'); hideNotePop(); goToTarget(tg.slice(0, i), tg.slice(i + 1)); }
+  else if (/^(https?|mailto):/i.test(href)) window.open(href, '_blank', 'noopener');
+});
+document.addEventListener('pointerdown', e => { if (noteCtx && !$('#notePop').contains(e.target)) hideNotePop(); }, true);
+addEventListener('resize', hideNotePop);
+
 // a link or contents entry used while the pages are being re-laid out: go there once the new layout is ready
 // (page numbers from the old layout would be wrong by then)
 let pendingNav = null;
@@ -1978,6 +2084,7 @@ document.addEventListener('keydown', e => {
   if (mod && k.toLowerCase() === 'o') { e.preventDefault(); openDialog(); return; }
   if (k === 'Escape') {
     if (!$('#popText').hidden) { $('#popText').hidden = true; return; }
+    if (noteCtx) { hideNotePop(); return; }
     if (!$('#selPop').hidden) { hideSelPop(); return; }
     if (document.body.classList.contains('readmode') && !document.fullscreenElement) { setReadMode(false); return; }
   }
