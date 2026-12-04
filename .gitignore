@@ -18,3 +18,6 @@ Thumbs.db
 *.mp4
 *.mov
 *.mkv
+
+# release downloads (attached to GitHub releases, not committed)
+/windows-app/release/
